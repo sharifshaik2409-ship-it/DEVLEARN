@@ -1,0 +1,6 @@
+{
+  "name": "DEVPATH",
+  "description": "Learn Smart. Build Skills. Become Job Ready. All-in-one AI-powered student developer career platform with 20 career roadmaps, 13 programming languages, multilingual YouTube Learning Academy, ATS-readable resume builder, and interview preparation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

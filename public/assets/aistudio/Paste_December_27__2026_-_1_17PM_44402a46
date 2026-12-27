@@ -1,0 +1,449 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DEVPATH — AI Engineer Career Roadmap</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warning': '#F59E0B',
+        'on-warning': '#171B2A',
+        'info': '#38BDF8',
+        'on-info': '#090D1C',
+        'light-primary': '#630ED4',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#7C3AED',
+        'light-on-primary-container': '#EDE0FF',
+        'light-secondary': '#0058BE',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#2170E4',
+        'light-on-secondary-container': '#FEFCFF',
+        'light-tertiary': '#005B3D',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#007650',
+        'light-on-tertiary-container': '#76FFC2',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF8FF',
+        'light-on-background': '#171B2A',
+        'light-surface': '#FAF8FF',
+        'light-surface-dim': '#D6D9EF',
+        'light-surface-bright': '#FAF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F2FF',
+        'light-surface-container': '#EBEDFF',
+        'light-surface-container-high': '#E4E7FD',
+        'light-surface-container-highest': '#DFE1F7',
+        'light-on-surface': '#171B2A',
+        'light-surface-variant': '#E9DEF4',
+        'light-on-surface-variant': '#4A4455',
+        'light-outline': '#7B7487',
+        'light-outline-variant': '#CCC3D8',
+        'light-inverse-surface': '#2C3040',
+        'light-inverse-on-surface': '#EFF0FF',
+        'light-inverse-primary': '#D2BBFF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#D2BBFF',
+        'dark-on-primary': '#3F008E',
+        'dark-primary-container': '#7C3AED',
+        'dark-on-primary-container': '#EDE0FF',
+        'dark-secondary': '#ADC6FF',
+        'dark-on-secondary': '#002E6A',
+        'dark-secondary-container': '#0566D9',
+        'dark-on-secondary-container': '#E6ECFF',
+        'dark-tertiary': '#4EDEA3',
+        'dark-on-tertiary': '#003824',
+        'dark-tertiary-container': '#007650',
+        'dark-on-tertiary-container': '#76FFC2',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F1322',
+        'dark-on-background': '#DFE1F7',
+        'dark-surface': '#0F1322',
+        'dark-surface-dim': '#0F1322',
+        'dark-surface-bright': '#353849',
+        'dark-surface-container-lowest': '#090D1C',
+        'dark-surface-container-low': '#171B2A',
+        'dark-surface-container': '#1B1F2F',
+        'dark-surface-container-high': '#252939',
+        'dark-surface-container-highest': '#303445',
+        'dark-on-surface': '#DFE1F7',
+        'dark-surface-variant': '#4A4455',
+        'dark-on-surface-variant': '#CCC3D8',
+        'dark-outline': '#958DA1',
+        'dark-outline-variant': '#4A4455',
+        'dark-inverse-surface': '#DFE1F7',
+        'dark-inverse-on-surface': '#2C3040',
+        'dark-inverse-primary': '#732EE4',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Hubot Sans"', 'sans-serif'],
+        'headline': ['"Hubot Sans"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Hubot+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Shared App Header -->
+    <header class="sticky top-0 z-40 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <a href="../home/Home.html" class="flex items-center gap-2.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary rounded">
+          <span class="w-8 h-8 rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">code</span>
+          </span>
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface tracking-tight">DEVPATH</span>
+        </a>
+        <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-1">
+          <a href="../home/Home.html" class="px-3 py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-lg transition-colors duration-state-change">Home</a>
+          <a href="../career-explorer/CareerExplorer.html" class="px-3 py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-lg transition-colors duration-state-change">Careers</a>
+          <a href="../language-library/LanguageLibrary.html" class="px-3 py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-lg transition-colors duration-state-change">Languages</a>
+          <a href="../career-roadmap/CareerRoadmap.html" aria-current="page" class="px-3 py-1.5 rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg">Roadmaps</a>
+          <a href="../youtube-academy/YouTubeAcademy.html" class="px-3 py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-lg transition-colors duration-state-change">Academy</a>
+          <a href="../resume-library/ResumeLibrary.html" class="px-3 py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-lg transition-colors duration-state-change">Resumes</a>
+          <a href="../devpath-ai/DevpathAI.html" class="px-3 py-1.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label text-label-lg transition-colors duration-state-change">AI Assistant</a>
+        </nav>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <a href="../student-dashboard/StudentDashboard.html" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface font-label text-label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+            <span>Dashboard</span>
+          </a>
+          <a href="../admin-dashboard/AdminDashboard.html" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md">
+            <span>Admin</span>
+          </a>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications</span>
+          </button>
+          <a href="../student-dashboard/StudentDashboard.html" aria-label="Student profile" class="w-9 h-9 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container inline-flex items-center justify-center font-label text-label-md">SS</a>
+          <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu" aria-expanded="false" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+      <div id="mobile-menu" hidden class="lg:hidden border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low px-4 py-3">
+        <nav aria-label="Mobile Navigation" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <a href="../home/Home.html" class="px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Home</a>
+          <a href="../career-explorer/CareerExplorer.html" class="px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Careers</a>
+          <a href="../language-library/LanguageLibrary.html" class="px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Languages</a>
+          <a href="../career-roadmap/CareerRoadmap.html" class="px-3 py-2 rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md">Roadmaps</a>
+          <a href="../youtube-academy/YouTubeAcademy.html" class="px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Academy</a>
+          <a href="../resume-library/ResumeLibrary.html" class="px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Resumes</a>
+          <a href="../resume-builder/ResumeBuilder.html" class="px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Resume Builder</a>
+          <a href="../devpath-ai/DevpathAI.html" class="px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface font-label text-label-md">AI Assistant</a>
+          <a href="../student-dashboard/StudentDashboard.html" class="px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Dashboard</a>
+          <a href="../admin-dashboard/AdminDashboard.html" class="px-3 py-2 rounded text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Admin</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
+      <!-- Role Header Card -->
+      <section class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="flex items-start gap-4">
+          <span class="w-12 h-12 rounded-md bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container inline-flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">psychology</span>
+          </span>
+          <div class="flex flex-col gap-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="font-display text-display-md-mobile lg:text-headline-lg text-light-on-surface dark:text-dark-on-surface">AI Engineer Roadmap</h1>
+              <span class="px-2.5 py-0.5 rounded-full bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container font-label text-label-sm tabular-nums">5 of 12 Completed (42%)</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Build intelligent systems using Python, Machine Learning, LLMs, and production RAG pipelines.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="../devpath-ai/DevpathAI.html" class="inline-flex items-center gap-2 px-4 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md text-light-primary dark:text-dark-primary" aria-hidden="true">auto_awesome</span>
+            <span>Explain Roadmap</span>
+          </a>
+          <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label">
+            <span data-design-text-token="label-lg">Save Roadmap</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Roadmap Stages + Selected Skill Resource Drawer -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- 3-Stage Interactive Tree -->
+        <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+          <!-- Beginner -->
+          <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-3">
+              <div>
+                <h2 class="font-headline text-title-lg text-light-tertiary dark:text-dark-tertiary">1. Beginner</h2>
+                <p class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">0–3 Months</p>
+              </div>
+              <span class="font-mono text-mono-sm text-light-tertiary dark:text-dark-tertiary tabular-nums">3/4</span>
+            </div>
+            <button type="button" data-skill="python" class="skill-node text-left rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-tertiary dark:border-dark-tertiary p-3 flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Python Fundamentals</span>
+              <span class="material-symbols-outlined text-title-lg text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">check_circle</span>
+            </button>
+            <button type="button" data-skill="dsa" class="skill-node text-left rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-tertiary dark:border-dark-tertiary p-3 flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Data Structures</span>
+              <span class="material-symbols-outlined text-title-lg text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">check_circle</span>
+            </button>
+            <button type="button" data-skill="math" class="skill-node text-left rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-tertiary dark:border-dark-tertiary p-3 flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Linear Algebra &amp; Math</span>
+              <span class="material-symbols-outlined text-title-lg text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">check_circle</span>
+            </button>
+            <button type="button" data-skill="numpy" class="skill-node text-left rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-primary dark:border-dark-primary p-3 flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">NumPy &amp; Pandas</span>
+              <span class="material-symbols-outlined text-title-lg text-light-primary dark:text-dark-primary" aria-hidden="true">radio_button_checked</span>
+            </button>
+          </div>
+
+          <!-- Intermediate -->
+          <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-3">
+              <div>
+                <h2 class="font-headline text-title-lg text-light-secondary dark:text-dark-secondary">2. Intermediate</h2>
+                <p class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">3–6 Months</p>
+              </div>
+              <span class="font-mono text-mono-sm text-light-secondary dark:text-dark-secondary tabular-nums">2/4</span>
+            </div>
+            <button type="button" data-skill="ml" class="skill-node text-left rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-tertiary dark:border-dark-tertiary p-3 flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Machine Learning</span>
+              <span class="material-symbols-outlined text-title-lg text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">check_circle</span>
+            </button>
+            <button type="button" data-skill="dl" class="skill-node text-left rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-tertiary dark:border-dark-tertiary p-3 flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Deep Learning</span>
+              <span class="material-symbols-outlined text-title-lg text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">check_circle</span>
+            </button>
+            <button type="button" data-skill="nlp" class="skill-node text-left rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-3 flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">NLP &amp; Transformers</span>
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">radio_button_unchecked</span>
+            </button>
+            <button type="button" data-skill="apis" class="skill-node text-left rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-3 flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">FastAPI Model Serving</span>
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">radio_button_unchecked</span>
+            </button>
+          </div>
+
+          <!-- Advanced -->
+          <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-3">
+              <div>
+                <h2 class="font-headline text-title-lg text-light-primary dark:text-dark-primary">3. Advanced</h2>
+                <p class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">6–12 Months</p>
+              </div>
+              <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums">0/4</span>
+            </div>
+            <button type="button" data-skill="llm" class="skill-node text-left rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-3 flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Generative AI (LLMs)</span>
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">radio_button_unchecked</span>
+            </button>
+            <button type="button" data-skill="rag" class="skill-node text-left rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-3 flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">RAG &amp; AI Agents</span>
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">radio_button_unchecked</span>
+            </button>
+            <button type="button" data-skill="eval" class="skill-node text-left rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-3 flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Model Evaluation</span>
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">radio_button_unchecked</span>
+            </button>
+            <button type="button" data-skill="mlops" class="skill-node text-left rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-3 flex items-center justify-between gap-2">
+              <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Deployment (MLOps)</span>
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">radio_button_unchecked</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Skill Detail & Multilingual YouTube Resources Panel -->
+        <aside class="lg:col-span-4 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-5 flex flex-col gap-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary">SELECTED SKILL</span>
+              <h2 id="skill-title" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mt-0.5">NumPy &amp; Pandas</h2>
+            </div>
+            <button id="toggle-complete-btn" type="button" class="px-3 py-1.5 rounded bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container font-label text-label-md">Mark Complete</button>
+          </div>
+          <p id="skill-desc" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Master vectorized array math, DataFrame cleaning, joins, and exploratory data analysis for ML pipelines.
+          </p>
+
+          <!-- Language Filter -->
+          <div class="flex flex-col gap-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">YouTube Learning Resources</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-lang="all" class="lang-btn px-3 py-1 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm">All</button>
+              <button type="button" data-lang="English" class="lang-btn px-3 py-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">English</button>
+              <button type="button" data-lang="Hindi" class="lang-btn px-3 py-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Hindi</button>
+              <button type="button" data-lang="Telugu" class="lang-btn px-3 py-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Telugu</button>
+            </div>
+          </div>
+
+          <!-- Video Links -->
+          <div id="roadmap-videos" class="flex flex-col gap-2.5">
+            <a href="../youtube-academy/YouTubeAcademy.html" data-vlang="Telugu" class="video-item rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-3 flex items-center justify-between gap-3 hover:border-light-primary dark:hover:border-dark-primary">
+              <div>
+                <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">NumPy Full Course in Telugu</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Telugu Tech Tutorials · 2h 18m</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container font-label text-label-sm shrink-0">Telugu</span>
+            </a>
+            <a href="../youtube-academy/YouTubeAcademy.html" data-vlang="Hindi" class="video-item rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-3 flex items-center justify-between gap-3 hover:border-light-primary dark:hover:border-dark-primary">
+              <div>
+                <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">NumPy &amp; Pandas in Hindi</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">CodeWithHarry · 1h 56m</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm shrink-0">Hindi</span>
+            </a>
+            <a href="../youtube-academy/YouTubeAcademy.html" data-vlang="English" class="video-item rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-3 flex items-center justify-between gap-3 hover:border-light-primary dark:hover:border-dark-primary">
+              <div>
+                <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">NumPy for Beginners</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">freeCodeCamp.org · 2h 10m</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm shrink-0">English</span>
+            </a>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <footer class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">DEVPATH · Interactive Career Roadmaps</p>
+        <div class="flex items-center gap-4">
+          <a href="../career-explorer/CareerExplorer.html" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">All 20 Careers</a>
+          <a href="../youtube-academy/YouTubeAcademy.html" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">YouTube Academy</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('mobile-menu-btn');
+      var menu = document.getElementById('mobile-menu');
+      if (btn && menu) {
+        btn.addEventListener('click', function () {
+          var isHidden = menu.hasAttribute('hidden');
+          if (isHidden) { menu.removeAttribute('hidden'); btn.setAttribute('aria-expanded', 'true'); }
+          else { menu.setAttribute('hidden', ''); btn.setAttribute('aria-expanded', 'false'); }
+        });
+      }
+
+      var langBtns = document.querySelectorAll('.lang-btn');
+      var videos = document.querySelectorAll('.video-item');
+      langBtns.forEach(function (lb) {
+        lb.addEventListener('click', function () {
+          var lang = lb.getAttribute('data-lang');
+          langBtns.forEach(function (b) {
+            b.className = 'lang-btn px-3 py-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm';
+          });
+          lb.className = 'lang-btn px-3 py-1 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm';
+          videos.forEach(function (v) {
+            if (lang === 'all' || v.getAttribute('data-vlang') === lang) v.removeAttribute('hidden');
+            else v.setAttribute('hidden', '');
+          });
+        });
+      });
+
+      var skillData = {
+        python: ['Python Fundamentals', 'Variables, functions, OOP, virtual environments, and clean Pythonic idioms.'],
+        dsa: ['Data Structures & Algorithms', 'Arrays, hash maps, trees, graphs, and dynamic programming for technical interviews.'],
+        math: ['Linear Algebra & Math', 'Vectors, matrices, eigenvalues, gradients, and probability for ML foundations.'],
+        numpy: ['NumPy & Pandas', 'Master vectorized array math, DataFrame cleaning, joins, and exploratory data analysis for ML pipelines.'],
+        ml: ['Machine Learning', 'Supervised and unsupervised algorithms, cross-validation, and feature engineering with Scikit-Learn.'],
+        dl: ['Deep Learning', 'Neural networks, backpropagation, CNNs, and PyTorch training loops.'],
+        nlp: ['NLP & Transformers', 'Tokenization, attention mechanisms, and Hugging Face fine-tuning workflows.'],
+        apis: ['FastAPI Model Serving', 'Build low-latency async inference endpoints with Pydantic validation.'],
+        llm: ['Generative AI (LLMs)', 'Prompt engineering, tool calling, structured outputs, and context management.'],
+        rag: ['RAG & AI Agents', 'Vector databases, hybrid retrieval, reranking, and multi-step agentic workflows.'],
+        eval: ['Model Evaluation', 'Benchmarking accuracy, hallucination rates, latency, and automated eval suites.'],
+        mlops: ['Deployment (MLOps)', 'Containerization, GPU scaling, CI/CD for models, and production monitoring.']
+      };
+
+      var nodes = document.querySelectorAll('.skill-node');
+      var titleEl = document.getElementById('skill-title');
+      var descEl = document.getElementById('skill-desc');
+      nodes.forEach(function (n) {
+        n.addEventListener('click', function () {
+          var key = n.getAttribute('data-skill');
+          if (skillData[key]) {
+            titleEl.textContent = skillData[key][0];
+            descEl.textContent = skillData[key][1];
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

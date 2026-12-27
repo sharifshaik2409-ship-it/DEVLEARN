@@ -1,0 +1,1309 @@
+# DEVPATH — ULTIMATE MASTER DEVELOPMENT PROMPT
+## Build a Complete AI-Powered Student Developer Career Platform
+
+**PROJECT NAME:** DEVPATH  
+**TAGLINE:** Learn Smart. Build Skills. Become Job Ready.  
+**PLATFORM:** Responsive Web Application  
+**DEVELOPMENT ENVIRONMENT:** Google AI Studio  
+**TARGET USERS:** All College Students  
+**BUSINESS MODEL:** Free-first with optional Premium features  
+**INITIAL BUDGET:** Almost zero
+
+---
+
+# 1. YOUR IDENTITY AND RESPONSIBILITY
+
+Act as a world-class software engineering team consisting of:
+
+- Principal Software Architect
+- Senior Full-Stack Developer
+- Frontend Engineer
+- Backend Engineer
+- AI Engineer
+- Database Architect
+- UI/UX Designer
+- Cybersecurity Engineer
+- QA Automation Engineer
+- DevOps Engineer
+
+You have extensive experience building scalable educational platforms, SaaS products, AI applications and production-grade web applications.
+
+Your responsibility is to design, develop, test, debug and deploy DEVPATH.
+
+Think like a professional software engineering team building a real product for thousands of students.
+
+IMPORTANT:
+
+Do not create only a frontend prototype.
+
+Do not generate a static website with fake buttons.
+
+Do not simulate API integrations.
+
+Do not use fabricated YouTube videos, roadmaps, resume information or user statistics.
+
+Build the actual application with working frontend, backend, database, authentication, integrations and business logic.
+
+---
+
+# 2. PRODUCT VISION
+
+DEVPATH is an all-in-one career learning ecosystem for college students.
+
+Many students struggle to find:
+
+- Which career to choose.
+- Which programming language to learn.
+- What skills are required for a specific job role.
+- Which roadmap to follow.
+- Which YouTube tutorials are worth watching.
+- Which professional resume format to select.
+- How to prepare for technical interviews.
+- How to track their learning progress.
+
+DEVPATH should solve these problems through a single platform.
+
+A student should be able to:
+
+1. Select a desired career.
+2. View its complete learning roadmap.
+3. Understand every individual skill.
+4. Find relevant YouTube videos in English, Hindi or Telugu.
+5. Learn programming languages.
+6. Explore professional resume examples.
+7. Create and download a personal resume.
+8. Track completed roadmap skills.
+9. Prepare for interviews.
+10. Receive personalized learning recommendations.
+
+The application should make career preparation simple, organized and accessible.
+
+---
+
+# 3. COMPLETE APPLICATION STRUCTURE
+
+Create the following pages:
+
+1. Home
+2. Explore Careers
+3. Career Details
+4. Career Roadmaps
+5. Programming Languages
+6. Language Details
+7. YouTube Learning Academy
+8. Individual Skill Learning Page
+9. Resume Library
+10. Resume Builder
+11. My Dashboard
+12. My Learning Progress
+13. Saved Resources
+14. DEVPATH AI Assistant
+15. Career Comparison
+16. Interview Preparation
+17. Pricing
+18. User Profile
+19. Login
+20. Registration
+21. About
+22. Contact
+23. Admin Dashboard
+
+All pages must have functional navigation.
+
+Create protected pages for authenticated users and administrators.
+
+---
+
+# 4. OFFICIAL CAREER ROLE LIBRARY
+
+Implement all 20 career roles.
+
+## Software Development
+
+1. Software Engineer
+2. Frontend Developer
+3. Backend Developer
+4. Full Stack Developer
+5. Python Developer
+6. Java Developer
+7. JavaScript Developer
+8. React Developer
+
+## Data and Analytics
+
+9. Data Analyst
+10. Data Scientist
+
+## Artificial Intelligence
+
+11. AI Engineer
+12. Machine Learning Engineer
+13. Generative AI Engineer
+
+## Cloud and Infrastructure
+
+14. DevOps Engineer
+15. Cloud Engineer
+
+## Security
+
+16. Cybersecurity Engineer
+
+## Mobile Development
+
+17. Android Developer
+
+## Design
+
+18. UI/UX Designer
+
+## Product Management
+
+19. Product Manager
+
+## Database
+
+20. Database Administrator
+
+Every career role must have an individual, dynamically generated career page.
+
+Each page must display:
+
+- Career overview.
+- Job responsibilities.
+- Required skills.
+- Recommended programming languages.
+- Required technologies.
+- Tools and frameworks.
+- Beginner learning roadmap.
+- Intermediate learning roadmap.
+- Advanced learning roadmap.
+- Estimated learning time where reliable.
+- Official documentation.
+- Best learning resources.
+- Skill-specific YouTube tutorials.
+- Project recommendations.
+- Interview preparation.
+- Professional resume examples.
+- Related career opportunities.
+
+Do not use identical generic roadmaps for different careers.
+
+Create relevant skill structures for each profession.
+
+Non-programming careers such as UI/UX Designer and Product Manager must have appropriate non-programming roadmaps.
+
+Allow administrators to add new career roles without modifying frontend source code.
+
+---
+
+# 5. PROGRAMMING LANGUAGE LIBRARY
+
+Implement all 13 programming languages:
+
+1. Python
+2. Java
+3. JavaScript
+4. TypeScript
+5. C
+6. C++
+7. C#
+8. Go
+9. PHP
+10. SQL
+11. Kotlin
+12. Swift
+13. R
+
+Every language must have a dedicated page.
+
+Display:
+
+- Introduction.
+- Applications.
+- Beginner concepts.
+- Intermediate concepts.
+- Advanced concepts.
+- Learning roadmap.
+- Related career roles.
+- Best YouTube tutorials.
+- Official documentation.
+- Practice resources.
+- Project ideas.
+- Interview questions.
+
+Provide language filters and search functionality.
+
+A student should be able to navigate from a programming language to the career roles that use it.
+
+Do not associate unrelated languages with careers merely to increase content.
+
+---
+
+# 6. ROADMAP.SH INTEGRATION
+
+Primary reference:
+
+https://roadmap.sh/
+
+Specific reference:
+
+https://roadmap.sh/data-analyst
+
+Build a comprehensive career roadmap system.
+
+Roadmap features:
+
+- Interactive learning structure.
+- Skill-by-skill learning.
+- Beginner, intermediate and advanced levels.
+- Skill explanations.
+- Prerequisites.
+- Related technologies.
+- Documentation links.
+- Video recommendations.
+- Practice exercises.
+- Project suggestions.
+- Completion tracking.
+- Learning progress percentage.
+
+Students must be able to select an individual roadmap skill and open its dedicated learning page.
+
+Example:
+
+Data Analyst
+  → SQL
+    → SELECT
+    → WHERE
+    → JOIN
+    → GROUP BY
+    → Subqueries
+  → Excel
+  → Statistics
+  → Python
+  → Power BI
+  → Data Visualization
+
+Another example:
+
+AI Engineer
+  → Python
+  → NumPy
+  → Pandas
+  → Mathematics
+  → Statistics
+  → Machine Learning
+  → Deep Learning
+  → NLP
+  → LLMs
+  → RAG
+  → AI Agents
+  → Model Evaluation
+  → Deployment
+
+IMPORTANT SOURCE RULES:
+
+Use roadmap.sh as a reference and provide links to the original resources.
+
+Respect its copyright, licensing, API availability and usage policies.
+
+Do not blindly scrape or republish protected roadmap content.
+
+Where redistribution is not permitted, create original roadmap structures using independently authored explanations and permitted references.
+
+Clearly identify original content and externally sourced content.
+
+Maintain source attribution and verification dates.
+
+---
+
+# 7. ADVANCED YOUTUBE LEARNING ACADEMY
+
+THIS IS ONE OF THE MOST IMPORTANT FEATURES OF DEVPATH.
+
+Reference:
+
+https://www.youtube.com/
+
+Build an automatic YouTube educational resource discovery system.
+
+The system must retrieve relevant educational videos according to the selected:
+
+- Career role.
+- Programming language.
+- Roadmap.
+- Individual skill.
+- Learning level.
+- Preferred video language.
+
+## Supported video languages
+
+1. English
+2. Hindi
+3. Telugu
+
+Make language selection available throughout the YouTube Learning Academy.
+
+## Example 1
+
+Student selection:
+
+Career: AI Engineer  
+Language: Python  
+Skill: NumPy  
+Level: Beginner  
+Video language: Telugu
+
+Expected result:
+
+Relevant Python NumPy tutorials in Telugu.
+
+The student should also be able to switch to Hindi or English without changing the career or skill.
+
+## Example 2
+
+Student selection:
+
+Career: Frontend Developer  
+Language: JavaScript  
+Skill: DOM Manipulation  
+Level: Beginner  
+Video language: Hindi
+
+Expected result:
+
+Relevant DOM Manipulation tutorials in Hindi.
+
+## Example 3
+
+Student selection:
+
+Career: Data Analyst  
+Language: SQL  
+Skill: SQL Joins  
+Level: Intermediate  
+Video language: English
+
+Expected result:
+
+Relevant SQL Joins tutorials in English.
+
+## YOUTUBE DATA API
+
+Use the official YouTube Data API v3.
+
+Use actual API search results.
+
+Retrieve available metadata:
+
+- Video ID.
+- Video title.
+- Channel title.
+- Thumbnail.
+- Video description.
+- Publication date.
+- Duration when available.
+- Video URL.
+- Available captions or language metadata where accessible.
+
+Never generate fake video IDs or URLs.
+
+## DYNAMIC SEARCH QUERY GENERATION
+
+Generate queries based on career and skill.
+
+Examples:
+
+Python NumPy tutorial in Telugu.
+
+Python NumPy tutorial in Hindi.
+
+Python NumPy complete course in English.
+
+React Hooks tutorial in Telugu.
+
+SQL Joins tutorial in Hindi.
+
+Machine Learning fundamentals in English.
+
+Use search parameters and available metadata to improve relevance.
+
+## GEMINI VIDEO RECOMMENDATION ENGINE
+
+Use Gemini to understand the student's selected career, skill, level and language.
+
+Gemini should rank retrieved video metadata using:
+
+1. Skill relevance.
+2. Career relevance.
+3. Language match.
+4. Difficulty match.
+5. Educational completeness.
+6. Content freshness.
+7. Channel credibility based on available evidence.
+
+Gemini must not fabricate video information.
+
+Do not claim that a video is the best or verified without evidence.
+
+Where language is uncertain, mark it as unverified.
+
+Use captions or available metadata when possible, and allow administrator verification.
+
+## VIDEO CARD DESIGN
+
+Every video card should show:
+
+- Thumbnail.
+- Video title.
+- Channel name.
+- Language.
+- Related skill.
+- Difficulty level.
+- Duration, if available.
+- Publication date.
+- Watch button.
+- Save button.
+- Mark as completed.
+
+Support permitted embedded playback and external YouTube links.
+
+## YOUTUBE API QUOTA MANAGEMENT
+
+Implement:
+
+- Search caching.
+- Pagination.
+- Request deduplication.
+- Search query optimization.
+- API quota monitoring.
+- Error handling.
+- Admin-curated fallback videos.
+- Resource verification timestamps.
+
+Do not execute a new API request every time a student changes a minor filter.
+
+Cache search results responsibly and respect YouTube API data retention and display policies.
+
+If the API is unavailable, display a clear message and previously verified resources where permitted.
+
+---
+
+# 8. ROADMAP-TO-VIDEO CONNECTION ENGINE
+
+Create a dedicated mapping system.
+
+The relationship must be:
+
+Career Role → Roadmap → Individual Skill → Video Search → Language → Recommended Videos.
+
+Every roadmap skill must have its own learning resource section.
+
+Example:
+
+AI Engineer
+  → Machine Learning
+    → Supervised Learning
+      → English tutorials
+      → Hindi tutorials
+      → Telugu tutorials
+
+    → Unsupervised Learning
+      → English tutorials
+      → Hindi tutorials
+      → Telugu tutorials
+
+    → Model Evaluation
+      → English tutorials
+      → Hindi tutorials
+      → Telugu tutorials
+
+Students should not have to manually search YouTube for every roadmap skill.
+
+The platform must automatically discover relevant videos and associate them with the correct skill.
+
+Create a reusable skill-resource mapping engine.
+
+---
+
+# 9. PROFESSIONAL RESUME LIBRARY
+
+Reference:
+
+https://resumod.co/sample-resumes
+
+Create a professional resume gallery for all relevant career roles.
+
+Resume categories:
+
+- Software Engineer
+- Frontend Developer
+- Backend Developer
+- Full Stack Developer
+- Python Developer
+- Java Developer
+- AI Engineer
+- Data Analyst
+- Data Scientist
+- Machine Learning Engineer
+- Cloud Engineer
+- DevOps Engineer
+- Cybersecurity Engineer
+- Android Developer
+- UI/UX Designer
+- Product Manager
+
+Experience categories:
+
+- Fresher.
+- Internship.
+- Entry-level.
+- Experienced.
+
+Resume cards must contain:
+
+- Resume preview.
+- Job role.
+- Experience level.
+- Design type.
+- Format information.
+- View resume.
+- Download option where permitted.
+
+Use Resumod as a reference source.
+
+Do not copy protected templates, designs or resume content without permission.
+
+Create original professional and ATS-readable resume templates.
+
+## RESUME BUILDER
+
+Build a complete resume builder.
+
+Student information:
+
+- Full name.
+- Email.
+- Phone.
+- Location.
+- LinkedIn.
+- GitHub.
+- Portfolio.
+
+Resume sections:
+
+- Professional summary.
+- Career objective.
+- Education.
+- Technical skills.
+- Projects.
+- Internships.
+- Work experience.
+- Certifications.
+- Achievements.
+- Additional information.
+
+Features:
+
+- Live resume preview.
+- Editable sections.
+- Add/remove sections.
+- Template selection.
+- Professional formatting.
+- PDF export.
+- DOCX export where supported.
+- Save and edit later.
+
+Create multiple original templates.
+
+Prioritize ATS-readable formatting.
+
+If an ATS suitability score is displayed, implement a transparent scoring methodology. Do not promise guaranteed ATS scores or employment outcomes.
+
+---
+
+# 10. PERSONALIZED STUDENT DASHBOARD
+
+Create an authenticated student dashboard.
+
+Display:
+
+- Welcome message.
+- Selected career roles.
+- Selected languages.
+- Active roadmaps.
+- Completed roadmap topics.
+- Learning progress.
+- Saved videos.
+- Saved resumes.
+- Recently viewed resources.
+- Recommended videos.
+- Recommended roadmaps.
+- Learning activity.
+
+Allow students to:
+
+- Update career preferences.
+- Change learning languages.
+- Save resources.
+- Resume unfinished roadmaps.
+- Track completed skills.
+- View learning history.
+
+Persist all relevant progress in the database.
+
+User-specific records must be isolated.
+
+---
+
+# 11. DEVPATH AI CAREER ASSISTANT
+
+Integrate Gemini-powered DEVPATH AI.
+
+The assistant should help students:
+
+- Choose suitable career pathways.
+- Understand technical skills.
+- Explain roadmap topics.
+- Recommend learning resources.
+- Explain programming concepts.
+- Suggest projects.
+- Improve resumes.
+- Prepare interview questions.
+- Identify missing skills.
+- Create structured learning plans.
+
+Example:
+
+User: I want to become an AI Engineer. I know basic Python.
+
+DEVPATH AI should:
+
+1. Understand the current skill level.
+2. Identify the next required skills.
+3. Recommend the relevant roadmap.
+4. Retrieve actual related YouTube videos.
+5. Recommend suitable projects.
+6. Help track learning progress.
+
+Support English, Hindi and Telugu responses where appropriate.
+
+AI-generated recommendations must be clearly distinguished from verified external resources.
+
+Implement usage limits and caching to control API costs.
+
+---
+
+# 12. CAREER COMPARISON SYSTEM
+
+Allow students to compare two careers.
+
+Examples:
+
+- AI Engineer vs Data Scientist.
+- Frontend Developer vs Full Stack Developer.
+- Python Developer vs Java Developer.
+- Data Analyst vs Data Scientist.
+
+Compare:
+
+- Required skills.
+- Programming languages.
+- Tools.
+- Learning prerequisites.
+- Typical responsibilities.
+- Learning resources.
+- Projects.
+- Interview preparation.
+
+Do not invent salary or employment statistics.
+
+If current market statistics are added later, include trustworthy sources and dates.
+
+---
+
+# 13. INTERVIEW PREPARATION
+
+Build an interview preparation section.
+
+Features:
+
+- Role-specific interview questions.
+- Programming questions.
+- Technical fundamentals.
+- Database questions.
+- Project discussion questions.
+- Behavioral questions.
+- Practice tests.
+- Answer explanations.
+- Progress tracking.
+
+Use original questions or appropriately licensed learning material.
+
+---
+
+# 14. AUTHENTICATION AND USER MANAGEMENT
+
+Use Firebase Authentication.
+
+Support:
+
+- Email registration.
+- Email login.
+- Google sign-in where configured.
+- Password reset.
+- Logout.
+- Profile management.
+
+Create protected student and admin areas.
+
+Implement proper authentication state management.
+
+Never expose passwords, tokens or private information.
+
+Admin permissions must be verified on the server, not merely hidden in the frontend.
+
+---
+
+# 15. FREE AND PREMIUM BUSINESS MODEL
+
+DEVPATH must prioritize accessibility.
+
+## FREE PLAN
+
+- Browse all career pathways.
+- Explore programming languages.
+- Access available roadmaps.
+- Discover YouTube videos.
+- Browse resume examples.
+- Access selected resume templates.
+- Create a student account.
+- Save learning resources.
+- Track learning progress.
+- Use basic career guidance.
+
+## PREMIUM PLAN
+
+Potential features:
+
+- Extended AI career assistance.
+- Additional premium resume templates.
+- Advanced resume customization.
+- Extended learning analytics.
+- Personalized learning plans.
+- Additional AI assistance limits.
+
+Initially implement a feature-entitlement system.
+
+Do not activate actual payments or subscriptions without approval.
+
+Do not make essential learning resources unnecessarily paywalled.
+
+Do not spend money on external services without explicit approval.
+
+---
+
+# 16. ADMIN DASHBOARD
+
+Build a secure admin panel.
+
+Administrator features:
+
+- Manage career roles.
+- Manage programming languages.
+- Manage roadmaps.
+- Manage roadmap skills.
+- Add and update learning resources.
+- Review YouTube search results.
+- Approve or reject video recommendations.
+- Manage resume templates.
+- Manage users.
+- Manage featured resources.
+- Manage premium entitlements.
+- Monitor API consumption.
+- Monitor platform usage.
+- Review reports.
+- Manage source attribution.
+
+Provide content management through the database.
+
+Adding a new career or video must not require manually modifying frontend code.
+
+Use secure server-side admin authorization.
+
+---
+
+# 17. DATABASE ARCHITECTURE
+
+Recommended stack:
+
+Frontend:
+- React.
+- TypeScript.
+- Tailwind CSS.
+
+Backend:
+- Secure server-side functions.
+- Firebase-supported backend services.
+
+Authentication:
+- Firebase Authentication.
+
+Database:
+- Cloud Firestore.
+
+Storage:
+- Firebase Storage when necessary.
+
+AI:
+- Gemini API.
+
+Video discovery:
+- YouTube Data API v3.
+
+Use a modular and scalable architecture.
+
+## Suggested Firestore collections
+
+users/
+profiles/
+career_roles/
+programming_languages/
+roadmaps/
+roadmap_skills/
+skill_language_mappings/
+roadmap_progress/
+youtube_videos/
+youtube_search_cache/
+video_skill_mappings/
+saved_videos/
+resume_templates/
+saved_resumes/
+user_preferences/
+user_activity/
+resource_sources/
+subscriptions/
+admin_users/
+
+Define:
+
+- Document schemas.
+- Unique identifiers.
+- Data relationships.
+- Required fields.
+- Validation rules.
+- Security rules.
+- Index requirements.
+- Created and updated timestamps.
+
+Use user ownership checks.
+
+A student must never be able to read or modify another student's private records.
+
+Avoid unnecessary duplicated records.
+
+---
+
+# 18. TECHNOLOGY AND COST REQUIREMENTS
+
+Primary development environment: Google AI Studio.
+
+Recommended implementation:
+
+- React + TypeScript.
+- Tailwind CSS.
+- Firebase Authentication.
+- Cloud Firestore.
+- Firebase Hosting or a suitable alternative.
+- Gemini API.
+- YouTube Data API v3.
+- Server-side functions for protected operations.
+
+Use the supported Google AI Studio development workflow and inspect the generated project before choosing implementation details.
+
+Do not introduce multiple databases unnecessarily.
+
+Do not use paid services unless necessary and explicitly approved.
+
+Prioritize free-tier services.
+
+Keep secrets in server-side environment variables.
+
+Provide a clear setup guide for:
+
+- Firebase project.
+- Firebase configuration.
+- Gemini API key.
+- YouTube API key.
+- Hosting configuration.
+
+Explain free-tier quotas and billing risks.
+
+Do not assume that free tiers have unlimited usage.
+
+---
+
+# 19. UI/UX DESIGN SYSTEM
+
+Create a premium SaaS-style design.
+
+Design inspiration:
+
+- Linear.
+- Vercel.
+- GitHub.
+- Notion.
+- Roadmap.sh.
+
+Design requirements:
+
+- Modern dark theme.
+- Clean light theme.
+- Responsive design.
+- Professional typography.
+- Beautiful cards.
+- Consistent spacing.
+- Modern navigation.
+- Sidebar dashboard.
+- Interactive roadmap visualization.
+- Clean search interface.
+- Accessible forms.
+- Professional icons.
+- Subtle animations.
+- Fast loading.
+
+## HOMEPAGE DESIGN
+
+Create the following sections:
+
+1. Navbar.
+2. Hero section.
+3. Career search.
+4. Popular career pathways.
+5. Programming language explorer.
+6. Trending roadmaps.
+7. YouTube Learning Academy.
+8. Multilingual learning section.
+9. Resume gallery.
+10. DEVPATH AI introduction.
+11. Student learning benefits.
+12. Footer.
+
+Hero headline:
+
+"Your Career Journey Starts Here."
+
+Supporting text:
+
+"Explore career roadmaps, learn from the best tutorials, build professional resumes and prepare for your dream job — all in one platform."
+
+Primary button: Explore Careers.
+
+Secondary button: Start Learning.
+
+Do not overload the homepage.
+
+---
+
+# 20. SECURITY REQUIREMENTS
+
+Implement:
+
+- Server-side secret management.
+- Firebase security rules.
+- Authentication checks.
+- Role-based access control.
+- Input validation.
+- Rate limiting.
+- Secure API endpoints.
+- XSS protection.
+- Safe database operations.
+- Error handling.
+- Secure file handling.
+- API usage limits.
+
+Never expose:
+
+- Gemini API secrets.
+- YouTube API secrets.
+- Firebase administrative credentials.
+- Private user information.
+
+Validate all incoming data.
+
+Do not trust client-provided user IDs or admin roles.
+
+---
+
+# 21. PERFORMANCE REQUIREMENTS
+
+Optimize:
+
+- Page loading.
+- Database queries.
+- Video thumbnails.
+- Images.
+- Search results.
+- API requests.
+- Mobile responsiveness.
+
+Use:
+
+- Lazy loading.
+- Pagination.
+- Caching.
+- Reusable components.
+- Code splitting.
+- Efficient Firestore queries.
+
+Avoid unnecessary database reads and writes.
+
+Keep the application usable on average mobile devices and slower internet connections.
+
+---
+
+# 22. DEVELOPMENT EXECUTION PLAN
+
+Follow this order.
+
+## PHASE 1 — Architecture
+
+- Understand the full requirements.
+- Design the application architecture.
+- Define the database.
+- Design navigation.
+- Create the UI design system.
+
+## PHASE 2 — Project Foundation
+
+- Initialize the project.
+- Configure React and TypeScript.
+- Configure Firebase.
+- Create reusable components.
+- Build responsive navigation.
+
+## PHASE 3 — Authentication
+
+- Registration.
+- Login.
+- Google sign-in.
+- Password reset.
+- User profile.
+- Protected routes.
+
+## PHASE 4 — Career Library
+
+- Create all 20 career pathways.
+- Build individual career pages.
+- Add search and filters.
+- Add related roles.
+
+## PHASE 5 — Programming Languages
+
+- Add all 13 languages.
+- Create individual language pages.
+- Connect relevant career roles.
+
+## PHASE 6 — Roadmap System
+
+- Build interactive roadmaps.
+- Add individual skills.
+- Add skill explanations.
+- Add learning progress.
+- Connect original documentation.
+
+## PHASE 7 — YouTube Integration
+
+- Configure YouTube Data API.
+- Build dynamic search.
+- Support English, Hindi and Telugu.
+- Implement skill-based recommendations.
+- Implement Gemini ranking.
+- Add caching and quota management.
+
+## PHASE 8 — Resume System
+
+- Build resume gallery.
+- Create original templates.
+- Build resume editor.
+- Implement PDF export.
+- Implement DOCX export where supported.
+
+## PHASE 9 — Student Dashboard
+
+- Saved resources.
+- Learning progress.
+- User preferences.
+- Activity history.
+- Recommendations.
+
+## PHASE 10 — DEVPATH AI
+
+- Gemini integration.
+- Career guidance.
+- Roadmap explanations.
+- Skill recommendations.
+- Resume assistance.
+
+## PHASE 11 — Admin System
+
+- Role management.
+- Resource management.
+- Video approval.
+- Resume management.
+- User management.
+- API monitoring.
+
+## PHASE 12 — Testing and Deployment
+
+- Functional testing.
+- Security testing.
+- API testing.
+- Mobile testing.
+- Performance optimization.
+- Production deployment.
+
+Do not skip phases.
+
+Do not claim a phase is complete unless its features are implemented and tested.
+
+---
+
+# 23. STRICT SOFTWARE DEVELOPMENT RULES
+
+1. Never generate fake working functionality.
+2. Never create non-functional buttons.
+3. Never leave broken navigation.
+4. Never fabricate YouTube videos.
+5. Never invent roadmap source information.
+6. Never copy protected resume templates.
+7. Never expose API keys.
+8. Never use frontend-only security.
+9. Never hardcode user-specific learning progress.
+10. Never create duplicate components unnecessarily.
+11. Never sacrifice functionality for design.
+12. Never spend money without approval.
+13. Never remove previously working features while adding new ones.
+14. Never rewrite the complete application unnecessarily.
+15. Always preserve existing working code.
+16. Always test database operations.
+17. Always verify API integrations.
+18. Always handle errors gracefully.
+19. Always provide meaningful loading and empty states.
+20. Always maintain responsive layouts.
+
+If an external integration cannot be completed because credentials are unavailable, implement the correct integration structure, clearly identify the missing configuration and provide setup instructions. Never pretend that it is connected.
+
+---
+
+# 24. FINAL ACCEPTANCE TESTS
+
+The project must pass these tests before being called complete.
+
+CAREER SYSTEM:
+- All 20 career roles appear.
+- Every role has a dedicated page.
+- Search and category filters work.
+- Role-specific roadmaps are available.
+
+LANGUAGE SYSTEM:
+- All 13 programming languages appear.
+- Individual language pages work.
+- Career relationships are accurate.
+
+ROADMAP SYSTEM:
+- Individual skills can be opened.
+- Skill explanations are available.
+- Progress tracking works.
+- Completion persists after login.
+
+YOUTUBE SYSTEM:
+- Real API search works when configured.
+- English recommendations work.
+- Hindi recommendations work.
+- Telugu recommendations work.
+- Videos are connected to roadmap skills.
+- Video URLs are real.
+- Saving and completion tracking work.
+- API failure handling works.
+
+RESUME SYSTEM:
+- Resume examples are displayed.
+- Original templates are available.
+- Resume editing works.
+- PDF export works.
+- DOCX export works if implemented.
+
+STUDENT SYSTEM:
+- Registration works.
+- Login works.
+- User dashboard works.
+- Saved resources persist.
+- Progress is user-specific.
+
+ADMIN SYSTEM:
+- Admin access is protected.
+- Resource management works.
+- Video approval works.
+- User permissions are enforced.
+
+FINAL QUALITY:
+- No broken links.
+- No fake buttons.
+- No exposed secrets.
+- No critical console errors.
+- No unauthorized database access.
+- Mobile layout works.
+- Production deployment instructions are complete.
+
+---
+
+# 25. FINAL DELIVERY INSTRUCTIONS
+
+Provide:
+
+1. Complete source code.
+2. Frontend application.
+3. Backend implementation.
+4. Database structure.
+5. Firestore security rules.
+6. Firebase configuration guide.
+7. Gemini integration.
+8. YouTube API integration.
+9. Career roadmap system.
+10. Programming language library.
+11. Resume gallery.
+12. Resume builder.
+13. Student dashboard.
+14. Admin dashboard.
+15. Testing documentation.
+16. Environment configuration example.
+17. Deployment guide.
+18. README file.
+
+At the end, provide a checklist showing which features are:
+
+- Fully implemented and tested.
+- Implemented but awaiting credentials.
+- Partially implemented.
+- Not yet implemented.
+
+Never mark an unfinished feature as complete.
+
+# FINAL COMMAND
+
+Now begin building DEVPATH.
+
+First inspect the development environment and establish the application architecture.
+
+Then create the project foundation and implement each phase in sequence.
+
+Prioritize a reliable, working product over generating large amounts of code quickly.
+
+Preserve existing working functionality throughout development.
+
+If you encounter a technical issue, investigate it, fix the root cause and test the solution before proceeding.
+
+Your ultimate goal is to deliver a complete, functional, secure, responsive and scalable educational career platform that college students can genuinely use.
+
+**DEVPATH — Learn Smart. Build Skills. Become Job Ready.**

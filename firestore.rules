@@ -1,0 +1,444 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared identity and validation primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'datasciencecity23@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isBoundedStringArray(data, key, maxLen) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxLen &&
+        (data[key].size() == 0 || data[key][0] is string)
+      );
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'planTier', 'preferredVideoLanguage', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'role', 'planTier',
+          'preferredVideoLanguage', 'college', 'graduationYear', 'bio',
+          'selectedCareers', 'selectedLanguages', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 120
+        && isOptString(data, 'photoURL', 600)
+        && data.role in ['student', 'admin']
+        && data.planTier in ['free', 'premium']
+        && data.preferredVideoLanguage in ['English', 'Hindi', 'Telugu']
+        && isOptString(data, 'college', 160)
+        && isOptString(data, 'graduationYear', 16)
+        && isOptString(data, 'bio', 500)
+        && isBoundedStringArray(data, 'selectedCareers', 10)
+        && isBoundedStringArray(data, 'selectedLanguages', 10)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoadmapProgress(data) {
+      return data.keys().hasAll(['userId', 'careerId', 'skillId', 'skillTitle', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'careerId', 'skillId', 'skillTitle', 'status', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && isValidId(data.careerId)
+        && isValidId(data.skillId)
+        && data.skillTitle is string && data.skillTitle.size() > 0 && data.skillTitle.size() <= 160
+        && data.status in ['not_started', 'in_progress', 'completed']
+        && isOptString(data, 'notes', 1200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedVideo(data) {
+      return data.keys().hasAll(['userId', 'videoId', 'title', 'channelTitle', 'videoUrl', 'language', 'completed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'videoId', 'title', 'channelTitle', 'thumbnailUrl', 'videoUrl',
+          'language', 'careerId', 'skillId', 'level', 'duration', 'publishedAt',
+          'completed', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && isValidId(data.videoId)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 300
+        && data.channelTitle is string && data.channelTitle.size() > 0 && data.channelTitle.size() <= 160
+        && isOptString(data, 'thumbnailUrl', 600)
+        && data.videoUrl is string && data.videoUrl.size() > 0 && data.videoUrl.size() <= 400
+        && data.language in ['English', 'Hindi', 'Telugu', 'Unverified']
+        && isOptString(data, 'careerId', 128)
+        && isOptString(data, 'skillId', 128)
+        && (!( 'level' in data ) || data.level in ['Beginner', 'Intermediate', 'Advanced'])
+        && isOptString(data, 'duration', 40)
+        && isOptString(data, 'publishedAt', 64)
+        && data.completed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedResume(data) {
+      return data.keys().hasAll(['userId', 'title', 'templateId', 'roleCategory', 'experienceLevel', 'fullName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'title', 'templateId', 'roleCategory', 'experienceLevel',
+          'fullName', 'email', 'phone', 'location', 'linkedin', 'github', 'portfolio',
+          'summary', 'objective', 'skills', 'education', 'projects', 'experience',
+          'certifications', 'achievements', 'additionalInfo', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 140
+        && data.templateId in ['ats-classic', 'modern-minimal', 'technical-split', 'executive-slate']
+        && data.roleCategory is string && data.roleCategory.size() > 0 && data.roleCategory.size() <= 120
+        && data.experienceLevel in ['Fresher', 'Internship', 'Entry-level', 'Experienced']
+        && data.fullName is string && data.fullName.size() <= 120
+        && isOptString(data, 'email', 200)
+        && isOptString(data, 'phone', 40)
+        && isOptString(data, 'location', 120)
+        && isOptString(data, 'linkedin', 300)
+        && isOptString(data, 'github', 300)
+        && isOptString(data, 'portfolio', 300)
+        && isOptString(data, 'summary', 1200)
+        && isOptString(data, 'objective', 800)
+        && isOptString(data, 'skills', 1200)
+        && (!('education' in data) || (data.education is list && data.education.size() <= 10))
+        && (!('projects' in data) || (data.projects is list && data.projects.size() <= 12))
+        && (!('experience' in data) || (data.experience is list && data.experience.size() <= 12))
+        && isOptString(data, 'certifications', 1000)
+        && isOptString(data, 'achievements', 1000)
+        && isOptString(data, 'additionalInfo', 800)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInterviewProgress(data) {
+      return data.keys().hasAll(['userId', 'questionId', 'careerId', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'questionId', 'careerId', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && isValidId(data.questionId)
+        && isValidId(data.careerId)
+        && data.status in ['bookmarked', 'practiced', 'confident']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserActivity(data) {
+      return data.keys().hasAll(['userId', 'type', 'label', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'type', 'label', 'href', 'createdAt'])
+        && isValidId(data.userId)
+        && data.type in ['skill_completed', 'video_saved', 'video_completed', 'resume_saved', 'career_viewed', 'ai_query']
+        && data.label is string && data.label.size() > 0 && data.label.size() <= 240
+        && isOptString(data, 'href', 240)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCustomCareerRole(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'tagline', 'overview', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'title', 'category', 'tagline', 'overview', 'estimatedDuration',
+          'roadmapRefUrl', 'languages', 'tools', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 120
+        && data.category is string && data.category.size() > 0 && data.category.size() <= 80
+        && data.tagline is string && data.tagline.size() > 0 && data.tagline.size() <= 240
+        && data.overview is string && data.overview.size() > 0 && data.overview.size() <= 1200
+        && isOptString(data, 'estimatedDuration', 80)
+        && isOptString(data, 'roadmapRefUrl', 300)
+        && isBoundedStringArray(data, 'languages', 10)
+        && isBoundedStringArray(data, 'tools', 20)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCuratedVideo(data) {
+      return data.keys().hasAll(['videoId', 'title', 'channelTitle', 'videoUrl', 'careerId', 'skillId', 'language', 'level', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'videoId', 'title', 'channelTitle', 'thumbnailUrl', 'videoUrl',
+          'careerId', 'skillId', 'language', 'level', 'status', 'verifiedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.videoId)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 300
+        && data.channelTitle is string && data.channelTitle.size() > 0 && data.channelTitle.size() <= 160
+        && isOptString(data, 'thumbnailUrl', 600)
+        && data.videoUrl is string && data.videoUrl.size() > 0 && data.videoUrl.size() <= 400
+        && isValidId(data.careerId)
+        && isValidId(data.skillId)
+        && data.language in ['English', 'Hindi', 'Telugu']
+        && data.level in ['Beginner', 'Intermediate', 'Advanced']
+        && data.status in ['pending', 'approved', 'rejected']
+        && isOptString(data, 'verifiedBy', 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['userId', 'name', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'name', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && isValidId(data.userId)
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 120
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 200
+        && data.subject is string && data.subject.size() > 0 && data.subject.size() <= 180
+        && data.message is string && data.message.size() > 0 && data.message.size() <= 2000
+        && data.status in ['open', 'resolved']
+        && data.createdAt is timestamp;
+    }
+
+    // Admins registry (server/console managed)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // User profiles (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().role == 'student'
+        && incoming().planTier == 'free'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().planTier == existing().planTier
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoURL', 'preferredVideoLanguage',
+              'college', 'graduationYear', 'bio',
+              'selectedCareers', 'selectedLanguages', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Student roadmap progress
+    match /roadmap_progress/{progressId} {
+      allow get: if isValidId(progressId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(progressId)
+        && isVerified()
+        && isValidRoadmapProgress(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(progressId)
+        && isVerified()
+        && isValidRoadmapProgress(incoming())
+        && incoming().userId == existing().userId
+        && incoming().careerId == existing().careerId
+        && incoming().skillId == existing().skillId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'skillTitle', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(progressId) && isVerified() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // Saved YouTube videos
+    match /saved_videos/{savedId} {
+      allow get: if isValidId(savedId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(savedId)
+        && isVerified()
+        && isValidSavedVideo(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(savedId)
+        && isVerified()
+        && isValidSavedVideo(incoming())
+        && incoming().userId == existing().userId
+        && incoming().videoId == existing().videoId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'language', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(savedId) && isVerified() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // Saved student resumes
+    match /saved_resumes/{resumeId} {
+      allow get: if isValidId(resumeId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(resumeId)
+        && isVerified()
+        && isValidSavedResume(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(resumeId)
+        && isVerified()
+        && isValidSavedResume(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'templateId', 'roleCategory', 'experienceLevel',
+              'fullName', 'email', 'phone', 'location', 'linkedin', 'github', 'portfolio',
+              'summary', 'objective', 'skills', 'education', 'projects', 'experience',
+              'certifications', 'achievements', 'additionalInfo', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(resumeId) && isVerified() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // Interview preparation progress
+    match /interview_progress/{itemId} {
+      allow get: if isValidId(itemId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(itemId)
+        && isVerified()
+        && isValidInterviewProgress(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId)
+        && isVerified()
+        && isValidInterviewProgress(incoming())
+        && incoming().userId == existing().userId
+        && incoming().questionId == existing().questionId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(itemId) && isVerified() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // User learning activity log
+    match /user_activity/{activityId} {
+      allow get: if isValidId(activityId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(activityId)
+        && isVerified()
+        && isValidUserActivity(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(activityId) && isVerified() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // Admin-added custom career roles (public read, admin write)
+    match /career_roles/{roleId} {
+      allow get: if isValidId(roleId);
+      allow list: if true;
+      allow create: if isValidId(roleId)
+        && isAdmin()
+        && isValidCustomCareerRole(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(roleId)
+        && isAdmin()
+        && isValidCustomCareerRole(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(roleId) && isAdmin();
+    }
+
+    // Admin-curated YouTube videos (public read for approved, admin write)
+    match /curated_videos/{videoId} {
+      allow get: if isValidId(videoId) && (existing().status == 'approved' || isAdmin());
+      allow list: if existing().status == 'approved' || isAdmin();
+      allow create: if isValidId(videoId)
+        && isAdmin()
+        && isValidCuratedVideo(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(videoId)
+        && isAdmin()
+        && isValidCuratedVideo(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(videoId) && isAdmin();
+    }
+
+    // Contact messages (authenticated create, admin-only read/manage)
+    match /contact_messages/{msgId} {
+      allow get: if isValidId(msgId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(msgId)
+        && isVerified()
+        && isValidContactMessage(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(msgId)
+        && isAdmin()
+        && isValidContactMessage(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(msgId) && isAdmin();
+    }
+  }
+}

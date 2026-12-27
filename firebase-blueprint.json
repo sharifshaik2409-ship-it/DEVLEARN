@@ -1,0 +1,217 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private student account profile and learning preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 600 },
+        "role": { "type": "string", "enum": ["student", "admin"] },
+        "planTier": { "type": "string", "enum": ["free", "premium"] },
+        "preferredVideoLanguage": { "type": "string", "enum": ["English", "Hindi", "Telugu"] },
+        "college": { "type": "string", "maxLength": 160 },
+        "graduationYear": { "type": "string", "maxLength": 16 },
+        "bio": { "type": "string", "maxLength": 500 },
+        "selectedCareers": { "type": "array", "description": "Up to 10 career role IDs" },
+        "selectedLanguages": { "type": "array", "description": "Up to 10 programming language IDs" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "planTier", "preferredVideoLanguage", "createdAt", "updatedAt"]
+    },
+    "RoadmapProgress": {
+      "title": "RoadmapProgress",
+      "description": "Tracks a student's completion state for an individual roadmap skill.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "careerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "skillId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "skillTitle": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["not_started", "in_progress", "completed"] },
+        "notes": { "type": "string", "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "careerId", "skillId", "skillTitle", "status", "createdAt", "updatedAt"]
+    },
+    "SavedVideo": {
+      "title": "SavedVideo",
+      "description": "A YouTube video bookmarked or completed by a student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "videoId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 300 },
+        "channelTitle": { "type": "string", "maxLength": 160 },
+        "thumbnailUrl": { "type": "string", "maxLength": 600 },
+        "videoUrl": { "type": "string", "maxLength": 400 },
+        "language": { "type": "string", "enum": ["English", "Hindi", "Telugu", "Unverified"] },
+        "careerId": { "type": "string", "maxLength": 128 },
+        "skillId": { "type": "string", "maxLength": 128 },
+        "level": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "duration": { "type": "string", "maxLength": 40 },
+        "publishedAt": { "type": "string", "maxLength": 64 },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "videoId", "title", "channelTitle", "videoUrl", "language", "completed", "createdAt", "updatedAt"]
+    },
+    "SavedResume": {
+      "title": "SavedResume",
+      "description": "A student's saved resume created with the Resume Builder.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "templateId": { "type": "string", "enum": ["ats-classic", "modern-minimal", "technical-split", "executive-slate"] },
+        "roleCategory": { "type": "string", "maxLength": 120 },
+        "experienceLevel": { "type": "string", "enum": ["Fresher", "Internship", "Entry-level", "Experienced"] },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "location": { "type": "string", "maxLength": 120 },
+        "linkedin": { "type": "string", "maxLength": 300 },
+        "github": { "type": "string", "maxLength": 300 },
+        "portfolio": { "type": "string", "maxLength": 300 },
+        "summary": { "type": "string", "maxLength": 1200 },
+        "objective": { "type": "string", "maxLength": 800 },
+        "skills": { "type": "string", "maxLength": 1200 },
+        "education": { "type": "array", "description": "Up to 10 education entries" },
+        "projects": { "type": "array", "description": "Up to 12 project entries" },
+        "experience": { "type": "array", "description": "Up to 12 experience entries" },
+        "certifications": { "type": "string", "maxLength": 1000 },
+        "achievements": { "type": "string", "maxLength": 1000 },
+        "additionalInfo": { "type": "string", "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "templateId", "roleCategory", "experienceLevel", "fullName", "createdAt", "updatedAt"]
+    },
+    "InterviewProgress": {
+      "title": "InterviewProgress",
+      "description": "Tracks practiced and bookmarked interview questions per user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "questionId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "careerId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["bookmarked", "practiced", "confident"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "questionId", "careerId", "status", "createdAt", "updatedAt"]
+    },
+    "UserActivity": {
+      "title": "UserActivity",
+      "description": "Learning activity log entry owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["skill_completed", "video_saved", "video_completed", "resume_saved", "career_viewed", "ai_query"] },
+        "label": { "type": "string", "maxLength": 240 },
+        "href": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "label", "createdAt"]
+    },
+    "CustomCareerRole": {
+      "title": "CustomCareerRole",
+      "description": "Admin-added career role definitions persisted in Firestore.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "overview": { "type": "string", "maxLength": 1200 },
+        "estimatedDuration": { "type": "string", "maxLength": 80 },
+        "roadmapRefUrl": { "type": "string", "maxLength": 300 },
+        "languages": { "type": "array", "description": "Up to 10 language IDs" },
+        "tools": { "type": "array", "description": "Up to 20 tool names" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "tagline", "overview", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CuratedVideo": {
+      "title": "CuratedVideo",
+      "description": "Admin-approved YouTube tutorial mapped to a career and skill.",
+      "type": "object",
+      "properties": {
+        "videoId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 300 },
+        "channelTitle": { "type": "string", "maxLength": 160 },
+        "thumbnailUrl": { "type": "string", "maxLength": 600 },
+        "videoUrl": { "type": "string", "maxLength": 400 },
+        "careerId": { "type": "string", "maxLength": 128 },
+        "skillId": { "type": "string", "maxLength": 128 },
+        "language": { "type": "string", "enum": ["English", "Hindi", "Telugu"] },
+        "level": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "verifiedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["videoId", "title", "channelTitle", "videoUrl", "careerId", "skillId", "language", "level", "status", "createdAt", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Support or feedback message submitted from the Contact page.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "subject": { "type": "string", "maxLength": 180 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "email", "subject", "message", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student account profiles and learning preferences."
+    },
+    "/roadmap_progress/{progressId}": {
+      "schema": { "$ref": "#/entities/RoadmapProgress" },
+      "description": "Per-user completion status and study notes for roadmap skills."
+    },
+    "/saved_videos/{savedId}": {
+      "schema": { "$ref": "#/entities/SavedVideo" },
+      "description": "Per-user saved and completed YouTube tutorial entries."
+    },
+    "/saved_resumes/{resumeId}": {
+      "schema": { "$ref": "#/entities/SavedResume" },
+      "description": "Per-user custom resumes authored in the Resume Builder."
+    },
+    "/interview_progress/{itemId}": {
+      "schema": { "$ref": "#/entities/InterviewProgress" },
+      "description": "Per-user practiced and bookmarked interview questions."
+    },
+    "/user_activity/{activityId}": {
+      "schema": { "$ref": "#/entities/UserActivity" },
+      "description": "Per-user learning activity feed."
+    },
+    "/career_roles/{roleId}": {
+      "schema": { "$ref": "#/entities/CustomCareerRole" },
+      "description": "Admin-managed custom career role additions."
+    },
+    "/curated_videos/{videoId}": {
+      "schema": { "$ref": "#/entities/CuratedVideo" },
+      "description": "Admin-verified YouTube videos mapped to career skills."
+    },
+    "/contact_messages/{msgId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Authenticated contact/feedback submissions."
+    }
+  }
+}
