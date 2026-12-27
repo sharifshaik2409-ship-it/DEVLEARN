@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowLeft,
   Award,
   Bookmark,
   BookOpen,
@@ -30,7 +31,7 @@ import { DeveloperCard } from './DeveloperCard';
 const STANDALONE_ROUTES = ['/login', '/register'];
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { route, navigate, theme, toggleTheme, user, profile, logout, toast } = useApp();
+  const { route, navigate, goBack, theme, toggleTheme, user, profile, logout, toast } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [hubOpen, setHubOpen] = useState(false);
@@ -146,19 +147,30 @@ export function Layout({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen flex flex-col bg-light-background text-light-on-background dark:bg-dark-background dark:text-dark-on-background">
         <header className="h-16 border-b border-light-outline-variant dark:border-violet-400/20 bg-white/90 dark:bg-[#0B061E]/90 backdrop-blur-xl">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => navigate('/')}
-              className="flex items-center gap-2.5 shrink-0 cursor-pointer whitespace-nowrap"
-            >
-              <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-fuchsia-500 via-violet-600 to-cyan-400 text-white inline-flex items-center justify-center shadow-[0_0_20px_rgba(168,85,247,0.55)]">
-                <Code2 className="w-4 h-4" aria-hidden="true" />
-              </span>
-              <span className="font-headline text-lg font-bold tracking-tight text-light-on-surface dark:text-white">
-                DEV<span className="devlearn-wordmark-accent">LEARN</span>
-              </span>
-            </button>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={goBack}
+                aria-label="Go back"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-light-outline-variant dark:border-violet-400/30 bg-light-surface-container dark:bg-white/[0.06] text-light-on-surface dark:text-white hover:border-violet-400 cursor-pointer whitespace-nowrap"
+              >
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                <span>Back</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                className="flex items-center gap-2.5 shrink-0 cursor-pointer whitespace-nowrap"
+              >
+                <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-fuchsia-500 via-violet-600 to-cyan-400 text-white inline-flex items-center justify-center shadow-[0_0_20px_rgba(168,85,247,0.55)]">
+                  <Code2 className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <span className="font-headline text-lg font-bold tracking-tight text-light-on-surface dark:text-white">
+                  DEV<span className="devlearn-wordmark-accent">LEARN</span>
+                </span>
+              </button>
+            </div>
             <button
               type="button"
               onClick={toggleTheme}
@@ -540,6 +552,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Main Content + Footer */}
         <div className="flex-1 min-w-0 flex flex-col">
           <main className="flex-1 w-full max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-7 py-6">
+            <div className="no-print mb-4 flex items-center">
+              <button
+                type="button"
+                onClick={goBack}
+                aria-label="Go back to previous page"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-light-outline-variant dark:border-violet-400/30 bg-white/80 dark:bg-[#140D33]/85 text-light-on-surface dark:text-[#EDE9FE] hover:border-violet-400 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Back</span>
+              </button>
+            </div>
             {children}
           </main>
 

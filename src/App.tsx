@@ -5,7 +5,6 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { WelcomeCeremony } from './components/WelcomeCeremony';
 import { SecurityShield } from './components/SecurityShield';
-import { MouseGlowField } from './components/MouseGlowField';
 import { WinterBuddiesOverlay } from './components/WinterBuddiesOverlay';
 import { devlearnFetch } from './lib/studentClient';
 import { HomePage } from './pages/HomePage';
@@ -152,7 +151,6 @@ export default function App() {
       <ErrorBoundary>
         <AppProvider>
           <SecurityShield />
-          <MouseGlowField />
           <WinterBuddiesOverlay />
           <Layout>
             <AppRouter />

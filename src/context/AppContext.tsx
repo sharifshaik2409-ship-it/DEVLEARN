@@ -85,6 +85,7 @@ interface AppContextValue {
   toggleTheme: () => void;
   route: string;
   navigate: (path: string) => void;
+  goBack: () => void;
   user: User | null;
   profile: UserProfile | null;
   authReady: boolean;
@@ -161,8 +162,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
+  const routeHistoryRef = React.useRef<string[]>([window.location.hash.slice(1) || '/']);
+
   useEffect(() => {
-    const onHash = () => setRoute(window.location.hash.slice(1) || '/');
+    const onHash = () => {
+      const next = window.location.hash.slice(1) || '/';
+      setRoute(next);
+      const stack = routeHistoryRef.current;
+      if (stack[stack.length - 1] !== next) {
+        stack.push(next);
+        if (stack.length > 40) stack.shift();
+      }
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -172,6 +183,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (window.location.hash.slice(1) === normalized) return;
     window.location.hash = normalized;
     window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const goBack = useCallback(() => {
+    const stack = routeHistoryRef.current;
+    if (stack.length > 1) {
+      stack.pop(); // remove current route
+      const prev = stack[stack.length - 1] || '/';
+      window.location.hash = prev;
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
+    if ((window.location.hash.slice(1) || '/') !== '/') {
+      window.location.hash = '/';
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
+    window.history.back();
   }, []);
 
   useEffect(() => {
@@ -762,6 +790,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toggleTheme,
         route,
         navigate,
+        goBack,
         user,
         profile,
         authReady,

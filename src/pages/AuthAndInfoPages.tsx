@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { AlertCircle, Check, Crown, ExternalLink, Lock, Mail, Phone, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, Crown, ExternalLink, Lock, Mail, Phone, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { db } from '../lib/firebase';
 import { devlearnFetch } from '../lib/studentClient';
@@ -44,7 +44,7 @@ function loadRazorpayScript(): Promise<boolean> {
 }
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
-  const { signInWithGoogle, loginWithEmail, registerWithEmail, sendReset, navigate, showToast } = useApp();
+  const { signInWithGoogle, loginWithEmail, registerWithEmail, sendReset, navigate, goBack, showToast } = useApp();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -90,6 +90,15 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   return (
     <div className="max-w-md mx-auto px-6 py-16">
       <div className="p-8 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+        <button
+          type="button"
+          onClick={goBack}
+          aria-label="Go back"
+          className="mb-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-light-outline-variant dark:border-violet-400/30 bg-light-surface-container dark:bg-white/[0.06] text-light-on-surface dark:text-white hover:border-violet-400 transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Back</span>
+        </button>
         <h1 className="font-display text-2xl font-bold tracking-tight mb-1">
           {mode === 'login' ? 'Sign in to DEVLEARN' : 'Create your DEVLEARN account'}
         </h1>
