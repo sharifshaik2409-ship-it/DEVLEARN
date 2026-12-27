@@ -163,7 +163,7 @@ export function AcademyPage({ queryString }: { queryString?: string }) {
                 setCareerId(e.target.value);
                 setCustomQuery('');
               }}
-              className="w-full px-3 py-2 text-sm bg-[#FAFAFA] dark:bg-[#0D1320] border border-light-outline-variant dark:border-dark-outline-variant rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F0FF] dark:bg-[#170F38] border border-light-outline-variant dark:border-dark-outline-variant rounded-lg"
             >
               {careers.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -180,7 +180,7 @@ export function AcademyPage({ queryString }: { queryString?: string }) {
                 setSkillId(e.target.value);
                 setCustomQuery('');
               }}
-              className="w-full px-3 py-2 text-sm bg-[#FAFAFA] dark:bg-[#0D1320] border border-light-outline-variant dark:border-dark-outline-variant rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F0FF] dark:bg-[#170F38] border border-light-outline-variant dark:border-dark-outline-variant rounded-lg"
             >
               {selectedCareer?.roadmap.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -194,7 +194,7 @@ export function AcademyPage({ queryString }: { queryString?: string }) {
             <select
               value={level}
               onChange={(e) => setLevel(e.target.value as DifficultyLevel)}
-              className="w-full px-3 py-2 text-sm bg-[#FAFAFA] dark:bg-[#0D1320] border border-light-outline-variant dark:border-dark-outline-variant rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F0FF] dark:bg-[#170F38] border border-light-outline-variant dark:border-dark-outline-variant rounded-lg"
             >
               <option value="Beginner">Beginner</option>
               <option value="Intermediate">Intermediate</option>
@@ -212,7 +212,7 @@ export function AcademyPage({ queryString }: { queryString?: string }) {
                   if (e.key === 'Enter') runSearch();
                 }}
                 placeholder="e.g., SQL Joins, NumPy"
-                className="flex-1 min-w-0 px-3 py-2 text-sm bg-[#FAFAFA] dark:bg-[#0D1320] border border-light-outline-variant dark:border-dark-outline-variant rounded-lg"
+                className="flex-1 min-w-0 px-3 py-2 text-sm bg-[#F4F0FF] dark:bg-[#170F38] border border-light-outline-variant dark:border-dark-outline-variant rounded-lg"
               />
               <button
                 type="button"

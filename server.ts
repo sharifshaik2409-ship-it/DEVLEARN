@@ -9,6 +9,7 @@ import { GoogleGenAI } from '@google/genai';
 import { getApps, getApp, initializeApp as initAdminApp } from 'firebase-admin/app';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import firebaseConfig from './firebase-applet-config.json' with { type: 'json' };
+import { registerDevlearnRoutes } from './server/apiRoutes';
 
 dotenv.config();
 
@@ -91,15 +92,52 @@ async function tryVerifyToken(req: Request): Promise<{ uid: string; email?: stri
 }
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '1mb' }));
+app.use(
+  express.json({
+    limit: '1mb',
+    verify: (req, _res, buf) => {
+      (req as Request & { rawBody?: Buffer }).rawBody = buf;
+    },
+  })
+);
 
-// Security headers
+// Security headers (iframe-compatible for AI Studio preview while blocking MIME sniffing & unsafe features)
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  res.setHeader('X-Download-Options', 'noopen');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.setHeader(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.razorpay.com")'
+  );
   next();
 });
+
+const generalApiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Rate limit exceeded. Please slow down and try again shortly.' },
+});
+
+const strictAuthPayLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many authentication or payment attempts. Please wait a minute.' },
+});
+
+app.use('/api', generalApiLimiter);
+app.use('/api/admin/login', strictAuthPayLimiter);
+app.use('/api/admin/setup', strictAuthPayLimiter);
+app.use('/api/payments', strictAuthPayLimiter);
 
 const aiLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -129,6 +167,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
         (process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL) &&
           (process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
       ),
+      razorpayConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
     },
     quota: {
       youtubeUnitsUsed: ytQuotaUnitsUsed,
@@ -634,6 +673,25 @@ app.post('/api/ai/resume-feedback', aiLimiter, async (req: Request, res: Respons
   } catch (err) {
     return res.status(500).json({ error: err instanceof Error ? err.message : 'Resume review failed.' });
   }
+});
+
+registerDevlearnRoutes(app, {
+  ai,
+  tryVerifyFirebase: tryVerifyToken,
+  bootstrapAdminEmail: BOOTSTRAP_ADMIN_EMAIL,
+  incrementAiCounter: () => {
+    resetDailyCountersIfNeeded();
+    aiRequestsToday += 1;
+  },
+  getQuotaSnapshot: () => {
+    resetDailyCountersIfNeeded();
+    return {
+      youtubeUnitsUsed: ytQuotaUnitsUsed,
+      youtubeDailyLimit: YT_DAILY_QUOTA_LIMIT,
+      cacheEntries: ytCache.size,
+      aiRequestsToday,
+    };
+  },
 });
 
 // Mount Vite in dev or static dist in production

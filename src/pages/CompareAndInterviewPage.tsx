@@ -190,12 +190,12 @@ export function InterviewsPage({ queryString }: { queryString?: string }) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search topic, question, or company..."
-            className="px-3.5 py-2 text-sm bg-[#FAFAFA] dark:bg-[#0D1320] border border-light-outline-variant dark:border-dark-outline-variant rounded-lg"
+            className="px-3.5 py-2 text-sm bg-[#F4F0FF] dark:bg-[#170F38] border border-light-outline-variant dark:border-dark-outline-variant rounded-lg"
           />
           <select
             value={companyFilter}
             onChange={(e) => setCompanyFilter(e.target.value)}
-            className="px-3 py-2 text-sm bg-[#FAFAFA] dark:bg-[#0D1320] border border-light-outline-variant dark:border-dark-outline-variant rounded-lg"
+            className="px-3 py-2 text-sm bg-[#F4F0FF] dark:bg-[#170F38] border border-light-outline-variant dark:border-dark-outline-variant rounded-lg"
           >
             <option value="All">All companies in track</option>
             {availableCompanies.map((c) => (
@@ -205,7 +205,7 @@ export function InterviewsPage({ queryString }: { queryString?: string }) {
           <select
             value={careerFilter}
             onChange={(e) => setCareerFilter(e.target.value)}
-            className="px-3 py-2 text-sm bg-[#FAFAFA] dark:bg-[#0D1320] border border-light-outline-variant dark:border-dark-outline-variant rounded-lg"
+            className="px-3 py-2 text-sm bg-[#F4F0FF] dark:bg-[#170F38] border border-light-outline-variant dark:border-dark-outline-variant rounded-lg"
           >
             <option value="All">All career roles</option>
             {careers.map((c) => (
@@ -222,7 +222,7 @@ export function InterviewsPage({ queryString }: { queryString?: string }) {
               className={`px-3 py-1.5 text-xs font-medium rounded-lg cursor-pointer transition-colors ${
                 categoryFilter === cat
                   ? 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container'
-                  : 'bg-[#FAFAFA] dark:bg-[#0D1320] border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary dark:hover:border-dark-primary'
+                  : 'bg-[#F4F0FF] dark:bg-[#170F38] border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-primary dark:hover:border-dark-primary'
               }`}
             >
               {cat}

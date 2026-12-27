@@ -147,7 +147,7 @@ function ResumeTemplateGraph({
                 className={`text-left p-3.5 rounded-xl border-2 transition-all cursor-pointer flex flex-col ${
                   isSelected
                     ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 shadow-sm'
-                    : 'border-light-outline-variant dark:border-dark-outline-variant bg-[#FAFAFA] dark:bg-[#0D1320] hover:border-light-primary dark:hover:border-dark-primary'
+                    : 'border-light-outline-variant dark:border-dark-outline-variant bg-[#F4F0FF] dark:bg-[#170F38] hover:border-light-primary dark:hover:border-dark-primary'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-2">
@@ -248,7 +248,7 @@ export function ResumeLibraryPage() {
   const activeTemplateMeta = TEMPLATE_PROGRESSION.find((t) => t.id === activeSample?.templateId);
 
   return (
-    <div className="max-w-[1220px] mx-auto px-6 py-10 space-y-7">
+    <div className="max-w-[1440px] mx-auto px-2 sm:px-4 py-6 space-y-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-light-on-surface dark:text-dark-on-surface">
@@ -383,62 +383,108 @@ export function ResumeLibraryPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              {/* Crisp Live Paper Preview */}
-              <div className="lg:col-span-7 bg-white text-slate-900 border border-slate-200 rounded-xl p-6 sm:p-8 shadow-md">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+              {/* Enlarged Full A4-Proportioned Resume Paper Preview */}
+              <div className="lg:col-span-8 bg-white text-slate-900 border-2 border-fuchsia-300/60 rounded-2xl p-8 sm:p-11 lg:p-12 shadow-[0_28px_80px_-24px_rgba(236,72,153,0.45)] min-h-[900px] flex flex-col">
                 <div
-                  className={`pb-4 mb-4 border-b ${
+                  className={`pb-5 mb-6 border-b-2 ${
                     activeSample.templateId === 'modern-minimal'
                       ? 'border-blue-600'
                       : activeSample.templateId === 'executive-slate'
-                      ? 'bg-slate-50 -mx-6 sm:-mx-8 -mt-6 sm:-mt-8 px-6 sm:px-8 pt-6 sm:pt-8 pb-4 border-slate-300 rounded-t-xl'
+                      ? 'bg-slate-900 text-white -mx-8 sm:-mx-11 lg:-mx-12 -mt-8 sm:-mt-11 lg:-mt-12 px-8 sm:px-11 lg:px-12 pt-8 sm:pt-11 lg:pt-12 pb-6 border-slate-900 rounded-t-2xl'
                       : activeSample.templateId === 'technical-split'
                       ? 'border-slate-900'
                       : 'border-slate-300'
                   }`}
                 >
-                  <p className="text-[10px] font-mono uppercase tracking-wider text-blue-600 mb-1">
-                    {activeSample.designType} · {activeSample.experienceLevel}
+                  <p className={`text-xs font-mono tracking-wider mb-1.5 ${activeSample.templateId === 'executive-slate' ? 'text-fuchsia-300' : 'text-violet-700'}`}>
+                    {activeSample.designType} · {activeSample.experienceLevel} · Stage {activeTemplateMeta?.stage || 1}
                   </p>
-                  <h2 className="font-display text-2xl font-bold text-slate-900">
+                  <h2 className={`font-display text-3xl sm:text-4xl font-bold tracking-tight ${activeSample.templateId === 'executive-slate' ? 'text-white' : 'text-slate-900'}`}>
                     {activeSample.roleCategory} Candidate
                   </h2>
-                  <p className="text-xs text-slate-600 mt-0.5">{activeSample.headline}</p>
-                  <p className="text-[11px] text-slate-500 mt-1.5">
-                    name@email.com · +91 XXXXX XXXXX · City · github.com/username · linkedin.com/in/username
+                  <p className={`text-sm sm:text-base mt-1 font-medium ${activeSample.templateId === 'executive-slate' ? 'text-sky-200' : 'text-slate-700'}`}>
+                    {activeSample.headline}
+                  </p>
+                  <p className={`text-xs sm:text-[13px] mt-2.5 ${activeSample.templateId === 'executive-slate' ? 'text-slate-300' : 'text-slate-600'}`}>
+                    candidate.email@domain.com · +91 98XXX XXXXX · Hyderabad, India · github.com/username · linkedin.com/in/username
                   </p>
                 </div>
 
-                <div className="space-y-4 text-xs">
+                <div className="space-y-6 text-[13px] sm:text-sm flex-1">
                   <div>
-                    <h3 className="font-bold text-slate-900 border-b border-slate-200 pb-1 mb-1.5">
+                    <h3 className="font-display text-sm sm:text-[15px] font-bold text-slate-900 border-b border-slate-300 pb-1.5 mb-2">
                       Professional Summary
                     </h3>
                     <p className="text-slate-700 leading-relaxed">{activeSample.summary}</p>
                   </div>
 
-                  <div>
-                    <h3 className="font-bold text-slate-900 border-b border-slate-200 pb-1 mb-1.5">
-                      Core Technical Skills
+                  <div className={activeSample.templateId === 'technical-split' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200' : ''}>
+                    <h3 className="font-display text-sm sm:text-[15px] font-bold text-slate-900 border-b border-slate-300 pb-1.5 mb-2">
+                      Technical Skills &amp; Competencies
                     </h3>
-                    <p className="text-slate-700 leading-relaxed">{activeSample.skills}</p>
+                    <p className="text-slate-800 leading-relaxed">
+                      <strong>Core Stack:</strong> {activeSample.skills}
+                    </p>
+                    <p className="text-slate-700 leading-relaxed mt-1.5">
+                      <strong>Practices:</strong> Problem Solving, Data Structures, Git Workflow, Testing, Documentation, Agile Collaboration
+                    </p>
                   </div>
 
                   <div>
-                    <h3 className="font-bold text-slate-900 border-b border-slate-200 pb-1 mb-1.5">
-                      Highlighted Achievements & Projects
+                    <h3 className="font-display text-sm sm:text-[15px] font-bold text-slate-900 border-b border-slate-300 pb-1.5 mb-2">
+                      Key Projects &amp; Practical Proof
                     </h3>
-                    <ul className="list-disc list-inside space-y-1 text-slate-700 leading-relaxed">
+                    <div className="space-y-3">
                       {activeSample.highlights.map((h, i) => (
-                        <li key={i}>{h}</li>
+                        <div key={i}>
+                          <div className="flex flex-wrap justify-between gap-2 font-semibold text-slate-900">
+                            <span>{activeSample.roleCategory} Project {i + 1}</span>
+                            <span className="text-xs font-normal text-slate-500">
+                              {activeSample.skills.split(',').slice(i, i + 3).join(' · ')}
+                            </span>
+                          </div>
+                          <p className="text-slate-700 leading-relaxed mt-0.5">{h}</p>
+                        </div>
                       ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="font-display text-sm sm:text-[15px] font-bold text-slate-900 border-b border-slate-300 pb-1.5 mb-2">
+                      Experience / Internship
+                    </h3>
+                    <div className="flex justify-between gap-2 font-semibold text-slate-900">
+                      <span>{activeSample.experienceLevel === 'Fresher' ? `${activeSample.roleCategory} Trainee` : `${activeSample.roleCategory} Intern`}</span>
+                      <span className="text-xs font-normal text-slate-500">2025 – 2026</span>
+                    </div>
+                    <ul className="list-disc list-inside space-y-1 text-slate-700 mt-1.5 leading-relaxed">
+                      <li>Collaborated on end-to-end feature delivery, clean code reviews, and automated verification.</li>
+                      <li>Documented technical workflows and presented measurable sprint outcomes to mentors and peers.</li>
                     </ul>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                      <h3 className="font-display text-sm sm:text-[15px] font-bold text-slate-900 border-b border-slate-300 pb-1.5 mb-2">
+                        Education
+                      </h3>
+                      <p className="font-semibold text-slate-900">B.Tech in Engineering / Computer Science</p>
+                      <p className="text-xs text-slate-600 mt-0.5">University Name · 2023 – 2027 · CGPA: 8.6 / 10</p>
+                    </div>
+                    <div>
+                      <h3 className="font-display text-sm sm:text-[15px] font-bold text-slate-900 border-b border-slate-300 pb-1.5 mb-2">
+                        Certifications &amp; Languages
+                      </h3>
+                      <p className="text-slate-700 leading-relaxed">DEVLEARN Skill Assessment Certificate · NPTEL Track</p>
+                      <p className="text-xs text-slate-600 mt-0.5">Languages: English, Hindi, Telugu</p>
+                    </div>
                   </div>
                 </div>
               </div>
 
               {/* Action & Details Sidebar */}
-              <div className="lg:col-span-5 space-y-5">
+              <div className="lg:col-span-4 space-y-5">
                 <div>
                   <p className="text-xs font-mono text-light-secondary dark:text-dark-secondary mb-1">
                     {activeSample.formatInfo}
@@ -451,7 +497,7 @@ export function ResumeLibraryPage() {
                   </p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#FAFAFA] dark:bg-[#0D1320] border border-light-outline-variant dark:border-dark-outline-variant space-y-2 text-xs">
+                <div className="p-4 rounded-xl bg-[#F4F0FF] dark:bg-[#170F38] border border-light-outline-variant dark:border-dark-outline-variant space-y-2 text-xs">
                   <div className="flex justify-between">
                     <span className="text-slate-500">Recommended Stage</span>
                     <span className="font-semibold text-light-on-surface dark:text-dark-on-surface">
@@ -524,7 +570,7 @@ export function ResumeLibraryPage() {
               key={sample.id}
               className="p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col"
             >
-              <div className="mb-4 p-4 rounded-lg bg-[#FAFAFA] dark:bg-[#0D1320] border border-light-outline-variant dark:border-dark-outline-variant">
+              <div className="mb-4 p-4 rounded-lg bg-[#F4F0FF] dark:bg-[#170F38] border border-light-outline-variant dark:border-dark-outline-variant">
                 <p className="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">{sample.roleCategory}</p>
                 <p className="text-[11px] text-slate-500 mb-2">{sample.headline}</p>
                 <div className="space-y-1.5">
@@ -545,7 +591,7 @@ export function ResumeLibraryPage() {
               <button
                 type="button"
                 onClick={() => navigate(`/resume-builder?sample=${encodeURIComponent(sample.id)}`)}
-                className="w-full py-2 text-xs font-medium bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-700 text-white rounded-lg cursor-pointer"
+                className="w-full py-2 text-xs font-medium bg-slate-900 hover:bg-slate-800 dark:bg-violet-600 dark:hover:bg-fuchsia-600 text-white rounded-lg cursor-pointer"
               >
                 Use Template & Edit
               </button>
@@ -577,28 +623,44 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
         headline: sample.headline,
         fullName: profile?.displayName || '',
         email: profile?.email || '',
+        phone: '+91 98XXX XXXXX',
+        location: 'Hyderabad, India',
+        linkedin: 'linkedin.com/in/your-profile',
+        github: 'github.com/your-username',
         summary: sample.summary,
+        objective: `Seeking a ${sample.roleCategory} opportunity to apply hands-on projects, clean engineering habits, and continuous learning.`,
         skills: sample.skills,
-        projects: [
+        softSkills: 'Problem Solving, Team Collaboration, Technical Communication, Agile Delivery',
+        education: [
           {
-            id: 'proj-1',
-            name: `${sample.roleCategory} Capstone Project`,
-            tech: sample.skills.split(',').slice(0, 3).join(', '),
-            link: '',
-            description: sample.highlights[0] || '',
+            id: 'edu-1',
+            institution: 'Your College / University',
+            degree: 'B.Tech in Computer Science / Engineering',
+            year: '2023 – 2027',
+            score: 'CGPA: 8.5 / 10',
           },
-          ...(sample.highlights[1]
-            ? [
-                {
-                  id: 'proj-2',
-                  name: `${sample.roleCategory} Applied Project`,
-                  tech: sample.skills.split(',').slice(2, 5).join(', '),
-                  link: '',
-                  description: sample.highlights[1],
-                },
-              ]
-            : []),
         ],
+        experience: [
+          {
+            id: 'exp-1',
+            role: sample.experienceLevel === 'Fresher' ? `${sample.roleCategory} Trainee` : `${sample.roleCategory} Intern`,
+            company: 'Organization / Lab Name',
+            period: '2025 – 2026',
+            highlights:
+              'Built and tested production-style modules aligned with team specifications.\nImproved documentation, debugging workflows, and project delivery speed.',
+          },
+        ],
+        projects: sample.highlights.map((h, idx) => ({
+          id: `proj-${idx + 1}`,
+          name: `${sample.roleCategory} Project ${idx + 1}`,
+          tech: sample.skills.split(',').slice(idx, idx + 3).join(', '),
+          link: 'https://github.com/your-username',
+          description: h,
+        })),
+        certifications: `DEVLEARN ${sample.roleCategory} Skill Assessment Certificate\nOnline Specialization / NPTEL Coursework`,
+        achievements: 'Top finalist in college hackathon / technical symposium.\nCompleted structured learning roadmap with practical capstone projects.',
+        languagesSpoken: 'English, Hindi, Telugu',
+        interests: 'Open Source, System Design, Technical Writing',
       };
     }
     return {
@@ -608,8 +670,56 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
     };
   });
 
+  const [paperSize, setPaperSize] = useState<'normal' | 'large' | 'wide'>('large');
   const [aiFeedback, setAiFeedback] = useState<string | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
+
+  const handleFillRichData = () => {
+    const sample = RESUME_SAMPLES.find((s) => s.templateId === resume.templateId) || RESUME_SAMPLES[0];
+    setResume((prev) => ({
+      ...prev,
+      headline: prev.headline || sample.headline,
+      phone: prev.phone || '+91 98XXX XXXXX',
+      location: prev.location || 'Hyderabad, India',
+      linkedin: prev.linkedin || 'linkedin.com/in/your-profile',
+      github: prev.github || 'github.com/your-username',
+      summary: prev.summary || sample.summary,
+      objective:
+        prev.objective ||
+        `Motivated ${prev.roleCategory} candidate seeking to contribute practical project experience and strong problem-solving skills.`,
+      skills: prev.skills || sample.skills,
+      softSkills: prev.softSkills || 'Analytical Thinking, Communication, Ownership, Collaboration',
+      education: prev.education.some((e) => e.institution)
+        ? prev.education
+        : [{ id: 'edu-1', institution: 'Your University Name', degree: 'B.Tech in Engineering', year: '2023 – 2027', score: '8.5 CGPA' }],
+      experience: prev.experience.some((e) => e.company || e.role)
+        ? prev.experience
+        : [
+            {
+              id: 'exp-1',
+              role: `${prev.roleCategory} Intern`,
+              company: 'Tech Team / Lab',
+              period: 'May 2025 – Aug 2025',
+              highlights:
+                'Delivered responsive feature modules with automated checks.\nCollaborated closely with reviewers to cut bug turnaround time.',
+            },
+          ],
+      projects: prev.projects.some((p) => p.name)
+        ? prev.projects
+        : sample.highlights.map((h, i) => ({
+            id: `proj-${i + 1}`,
+            name: `${prev.roleCategory} Project ${i + 1}`,
+            tech: sample.skills.split(',').slice(i, i + 3).join(', '),
+            link: 'https://github.com/your-username',
+            description: h,
+          })),
+      certifications: prev.certifications || `DEVLEARN Skill Assessment Certificate\nCloud / Core Track Certification`,
+      achievements: prev.achievements || 'Finalist at campus hackathon · Solved 250+ coding practice problems',
+      languagesSpoken: prev.languagesSpoken || 'English, Hindi, Telugu',
+      interests: prev.interests || 'Building Tools, AI Workflows, Mentoring Peers',
+    }));
+    showToast('Loaded full A-to-Z resume sample data. Customize with your own details!', 'success');
+  };
 
   const ats = useMemo(() => evaluateAtsReadability(resume), [resume]);
   const atsPct = Math.round((ats.score / ats.maxScore) * 100);
@@ -670,7 +780,7 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
   };
 
   const inputClass =
-    'px-3 py-2 text-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-[#FAFAFA] dark:bg-[#0D1320] w-full';
+    'px-3 py-2 text-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-[#F4F0FF] dark:bg-[#170F38] w-full';
 
   return (
     <div className="space-y-6">
@@ -685,8 +795,16 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={handleFillRichData}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border border-fuchsia-400/50 bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-200 rounded-lg cursor-pointer glow-hover-pink-violet"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            Fill Sample Data
+          </button>
+          <button
+            type="button"
             onClick={handleSpotCheckAts}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-emerald-400/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200 rounded-lg cursor-pointer"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
             Spot Check ATS ({atsPct}%)
@@ -695,15 +813,15 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
             type="button"
             onClick={handleAiFeedback}
             disabled={loadingAi}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low rounded-lg hover:border-light-primary dark:hover:border-dark-primary cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-light-outline-variant dark:border-violet-400/35 bg-light-surface-container-low dark:bg-dark-surface-container-low rounded-lg cursor-pointer disabled:opacity-50 glow-hover-pink-violet"
           >
-            <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+            <Sparkles className="w-3.5 h-3.5 text-fuchsia-400" />
             {loadingAi ? 'Reviewing...' : 'AI Review'}
           </button>
           <button
             type="button"
             onClick={handleDocx}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-light-outline-variant dark:border-violet-400/35 bg-light-surface-container-low dark:bg-dark-surface-container-low rounded-lg cursor-pointer glow-hover-pink-violet"
           >
             <Download className="w-3.5 h-3.5" />
             DOCX
@@ -711,15 +829,15 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-light-outline-variant dark:border-violet-400/35 bg-light-surface-container-low dark:bg-dark-surface-container-low rounded-lg cursor-pointer glow-hover-pink-violet"
           >
             <Printer className="w-3.5 h-3.5" />
-            PDF
+            PDF (A4)
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container hover:opacity-90 rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white explore-cta rounded-lg cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
             Save
@@ -775,7 +893,7 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* A-to-Z Editor Column */}
-        <div className="no-print xl:col-span-6 space-y-5">
+        <div className={`no-print space-y-5 ${paperSize === 'wide' ? 'xl:col-span-12' : 'xl:col-span-5'}`}>
           {/* 1. Document Setup */}
           <div className="p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant space-y-3">
             <h2 className="font-display text-sm font-semibold">1. Document & Target Role</h2>
@@ -984,76 +1102,116 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
           </div>
         </div>
 
-        {/* Live Printable Resume Sheet */}
-        <div className="xl:col-span-6 sticky top-20">
-          <div className="print-resume-sheet bg-white text-slate-900 border border-slate-200 rounded-xl p-8 sm:p-10 shadow-sm min-h-[820px] font-sans">
+        {/* Enlarged Live Printable A4 Resume Paper */}
+        <div className={`${paperSize === 'wide' ? 'xl:col-span-12' : 'xl:col-span-7'} sticky top-20 space-y-3`}>
+          <div className="no-print flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-light-surface-container-low dark:bg-[#130A30] border border-light-outline-variant dark:border-violet-400/30 text-xs">
+            <span className="font-semibold text-light-on-surface dark:text-white">
+              Paper Preview Size
+            </span>
+            <div className="flex items-center gap-1">
+              {([
+                { id: 'normal', label: 'A4 Standard' },
+                { id: 'large', label: 'Large Paper' },
+                { id: 'wide', label: 'Full Width' },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPaperSize(opt.id)}
+                  className={`px-2.5 py-1 rounded-lg font-medium cursor-pointer transition-colors ${
+                    paperSize === opt.id
+                      ? 'sidebar-active-glow text-white'
+                      : 'text-light-on-surface-variant dark:text-[#CFC6EE] hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div
+            className={`print-resume-sheet bg-white text-slate-900 border-2 border-fuchsia-300/60 rounded-2xl shadow-[0_28px_80px_-24px_rgba(236,72,153,0.42)] font-sans transition-all ${
+              paperSize === 'normal'
+                ? 'p-8 sm:p-10 min-h-[920px] text-[13px]'
+                : paperSize === 'large'
+                ? 'p-9 sm:p-12 min-h-[1080px] text-[14px]'
+                : 'p-10 sm:p-14 min-h-[1180px] max-w-[920px] mx-auto text-[15px]'
+            }`}
+          >
             <div
-              className={`pb-4 mb-5 border-b ${
+              className={`pb-5 mb-6 border-b-2 ${
                 resume.templateId === 'modern-minimal'
-                  ? 'border-blue-600 border-b-2'
+                  ? 'border-blue-600'
                   : resume.templateId === 'technical-split'
-                  ? 'border-slate-900 border-b-2'
+                  ? 'border-slate-900'
                   : resume.templateId === 'executive-slate'
-                  ? 'bg-slate-900 text-white -mx-8 sm:-mx-10 -mt-8 sm:-mt-10 px-8 sm:px-10 pt-8 sm:pt-10 pb-5 border-slate-900 rounded-t-xl'
+                  ? `bg-slate-900 text-white pb-6 border-slate-900 rounded-t-2xl ${
+                      paperSize === 'normal'
+                        ? '-mx-8 sm:-mx-10 -mt-8 sm:-mt-10 px-8 sm:px-10 pt-8 sm:pt-10'
+                        : paperSize === 'large'
+                        ? '-mx-9 sm:-mx-12 -mt-9 sm:-mt-12 px-9 sm:px-12 pt-9 sm:pt-12'
+                        : '-mx-10 sm:-mx-14 -mt-10 sm:-mt-14 px-10 sm:px-14 pt-10 sm:pt-14'
+                    }`
                   : 'border-slate-300'
               }`}
             >
-              <h2 className={`font-display text-2xl font-bold ${resume.templateId === 'executive-slate' ? 'text-white' : 'text-slate-900'}`}>
-                {resume.fullName || 'Your Name'}
+              <h2 className={`font-display text-[2.1em] leading-tight font-bold tracking-tight ${resume.templateId === 'executive-slate' ? 'text-white' : 'text-slate-900'}`}>
+                {resume.fullName || 'Your Full Name'}
               </h2>
-              <p className={`text-xs mt-0.5 font-medium ${resume.templateId === 'executive-slate' ? 'text-blue-200' : resume.templateId === 'modern-minimal' ? 'text-blue-600' : 'text-slate-600'}`}>
+              <p className={`text-[1.08em] mt-1.5 font-medium ${resume.templateId === 'executive-slate' ? 'text-fuchsia-200' : resume.templateId === 'modern-minimal' ? 'text-blue-600' : 'text-slate-700'}`}>
                 {resume.headline || `${resume.roleCategory} · ${resume.experienceLevel}`}
               </p>
-              <p className={`text-[11px] mt-2 ${resume.templateId === 'executive-slate' ? 'text-slate-300' : 'text-slate-500'}`}>
+              <p className={`text-[0.88em] mt-2.5 ${resume.templateId === 'executive-slate' ? 'text-slate-300' : 'text-slate-600'}`}>
                 {[resume.email, resume.phone, resume.location, resume.linkedin, resume.github, resume.portfolio]
                   .filter(Boolean)
-                  .join(' · ') || 'email@example.com · City · GitHub / LinkedIn'}
+                  .join(' · ') || 'email@example.com · +91 98XXX XXXXX · City · GitHub / LinkedIn'}
               </p>
             </div>
 
             {resume.summary && (
-              <section className="mb-4">
-                <h3 className={`text-xs font-bold border-b pb-1 mb-1.5 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
+              <section className="mb-5">
+                <h3 className={`text-[1em] font-bold uppercase tracking-wide border-b pb-1.5 mb-2 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
                   Professional Summary
                 </h3>
-                <p className="text-xs text-slate-700 leading-relaxed">{resume.summary}</p>
+                <p className="text-[0.94em] text-slate-700 leading-relaxed">{resume.summary}</p>
               </section>
             )}
 
             {resume.objective && (
-              <section className="mb-4">
-                <h3 className={`text-xs font-bold border-b pb-1 mb-1.5 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
+              <section className="mb-5">
+                <h3 className={`text-[1em] font-bold uppercase tracking-wide border-b pb-1.5 mb-2 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
                   Career Objective
                 </h3>
-                <p className="text-xs text-slate-700 leading-relaxed">{resume.objective}</p>
+                <p className="text-[0.94em] text-slate-700 leading-relaxed">{resume.objective}</p>
               </section>
             )}
 
             {(resume.skills || resume.softSkills) && (
-              <section className={`mb-4 ${resume.templateId === 'technical-split' ? 'p-3 bg-slate-50 rounded-lg border border-slate-200' : ''}`}>
-                <h3 className={`text-xs font-bold border-b pb-1 mb-1.5 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
+              <section className={`mb-5 ${resume.templateId === 'technical-split' ? 'p-4 bg-slate-50 rounded-lg border border-slate-200' : ''}`}>
+                <h3 className={`text-[1em] font-bold uppercase tracking-wide border-b pb-1.5 mb-2 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
                   Skills & Competencies
                 </h3>
-                {resume.skills && <p className="text-xs text-slate-700 leading-relaxed"><strong className="text-slate-900">Technical:</strong> {resume.skills}</p>}
-                {resume.softSkills && <p className="text-xs text-slate-700 leading-relaxed mt-1"><strong className="text-slate-900">Core:</strong> {resume.softSkills}</p>}
+                {resume.skills && <p className="text-[0.94em] text-slate-700 leading-relaxed"><strong className="text-slate-900">Technical:</strong> {resume.skills}</p>}
+                {resume.softSkills && <p className="text-[0.94em] text-slate-700 leading-relaxed mt-1.5"><strong className="text-slate-900">Core:</strong> {resume.softSkills}</p>}
               </section>
             )}
 
             {resume.experience.some((e) => e.company || e.role) && (
-              <section className="mb-4">
-                <h3 className={`text-xs font-bold border-b pb-1 mb-1.5 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
+              <section className="mb-5">
+                <h3 className={`text-[1em] font-bold uppercase tracking-wide border-b pb-1.5 mb-2 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
                   Experience & Internships
                 </h3>
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {resume.experience
                     .filter((e) => e.company || e.role)
                     .map((e) => (
                       <div key={e.id}>
-                        <div className="flex justify-between gap-2 text-xs font-semibold text-slate-900">
+                        <div className="flex justify-between gap-2 text-[0.96em] font-semibold text-slate-900">
                           <span>{e.role} {e.company ? `— ${e.company}` : ''}</span>
                           <span className="text-slate-500 font-normal shrink-0">{e.period}</span>
                         </div>
-                        <ul className="list-disc list-inside text-xs text-slate-700 mt-1 space-y-0.5">
+                        <ul className="list-disc list-inside text-[0.93em] text-slate-700 mt-1.5 space-y-1 leading-relaxed">
                           {e.highlights
                             .split('\n')
                             .map((l) => l.trim())
@@ -1069,23 +1227,23 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
             )}
 
             {resume.projects.some((p) => p.name) && (
-              <section className="mb-4">
-                <h3 className={`text-xs font-bold border-b pb-1 mb-1.5 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
+              <section className="mb-5">
+                <h3 className={`text-[1em] font-bold uppercase tracking-wide border-b pb-1.5 mb-2 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
                   Projects
                 </h3>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {resume.projects
                     .filter((p) => p.name)
                     .map((p) => (
                       <div key={p.id}>
-                        <div className="flex justify-between gap-2 text-xs">
+                        <div className="flex justify-between gap-2 text-[0.95em]">
                           <p className="font-semibold text-slate-900">
                             {p.name}
                             {p.tech ? <span className="font-normal text-slate-500"> · {p.tech}</span> : null}
                           </p>
-                          {p.link && <span className="text-[10px] text-blue-600 shrink-0">{p.link}</span>}
+                          {p.link && <span className="text-[0.82em] text-blue-600 shrink-0">{p.link}</span>}
                         </div>
-                        {p.description && <p className="text-xs text-slate-700 leading-relaxed">{p.description}</p>}
+                        {p.description && <p className="text-[0.93em] text-slate-700 leading-relaxed mt-0.5">{p.description}</p>}
                       </div>
                     ))}
                 </div>
@@ -1093,15 +1251,15 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
             )}
 
             {resume.education.some((e) => e.institution || e.degree) && (
-              <section className="mb-4">
-                <h3 className={`text-xs font-bold border-b pb-1 mb-1.5 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
+              <section className="mb-5">
+                <h3 className={`text-[1em] font-bold uppercase tracking-wide border-b pb-1.5 mb-2 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
                   Education
                 </h3>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {resume.education
                     .filter((e) => e.institution || e.degree)
                     .map((ed) => (
-                      <div key={ed.id} className="flex justify-between gap-2 text-xs text-slate-700">
+                      <div key={ed.id} className="flex justify-between gap-2 text-[0.94em] text-slate-700">
                         <span>
                           <strong className="text-slate-900">{ed.degree}</strong> {ed.institution ? `— ${ed.institution}` : ''}
                         </span>
@@ -1113,31 +1271,31 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
             )}
 
             {resume.certifications && (
-              <section className="mb-4">
-                <h3 className={`text-xs font-bold border-b pb-1 mb-1.5 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
+              <section className="mb-5">
+                <h3 className={`text-[1em] font-bold uppercase tracking-wide border-b pb-1.5 mb-2 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
                   Certifications
                 </h3>
-                <p className="text-xs text-slate-700 whitespace-pre-line">{resume.certifications}</p>
+                <p className="text-[0.93em] text-slate-700 leading-relaxed whitespace-pre-line">{resume.certifications}</p>
               </section>
             )}
 
             {resume.achievements && (
-              <section className="mb-4">
-                <h3 className={`text-xs font-bold border-b pb-1 mb-1.5 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
+              <section className="mb-5">
+                <h3 className={`text-[1em] font-bold uppercase tracking-wide border-b pb-1.5 mb-2 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
                   Achievements
                 </h3>
-                <p className="text-xs text-slate-700 whitespace-pre-line">{resume.achievements}</p>
+                <p className="text-[0.93em] text-slate-700 leading-relaxed whitespace-pre-line">{resume.achievements}</p>
               </section>
             )}
 
             {(resume.languagesSpoken || resume.interests || resume.additionalInfo) && (
               <section>
-                <h3 className={`text-xs font-bold border-b pb-1 mb-1.5 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
+                <h3 className={`text-[1em] font-bold uppercase tracking-wide border-b pb-1.5 mb-2 ${resume.templateId === 'modern-minimal' ? 'text-blue-700 border-blue-200' : 'text-slate-900 border-slate-200'}`}>
                   Additional Details
                 </h3>
-                {resume.languagesSpoken && <p className="text-xs text-slate-700"><strong className="text-slate-900">Languages:</strong> {resume.languagesSpoken}</p>}
-                {resume.interests && <p className="text-xs text-slate-700 mt-0.5"><strong className="text-slate-900">Interests:</strong> {resume.interests}</p>}
-                {resume.additionalInfo && <p className="text-xs text-slate-700 mt-0.5 whitespace-pre-line">{resume.additionalInfo}</p>}
+                {resume.languagesSpoken && <p className="text-[0.93em] text-slate-700 leading-relaxed"><strong className="text-slate-900">Languages:</strong> {resume.languagesSpoken}</p>}
+                {resume.interests && <p className="text-[0.93em] text-slate-700 leading-relaxed mt-1"><strong className="text-slate-900">Interests:</strong> {resume.interests}</p>}
+                {resume.additionalInfo && <p className="text-[0.93em] text-slate-700 leading-relaxed mt-1 whitespace-pre-line">{resume.additionalInfo}</p>}
               </section>
             )}
           </div>

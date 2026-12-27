@@ -1,0 +1,28 @@
+{
+  "customCourses": [],
+  "courseOverrides": {},
+  "customQuestions": [],
+  "attempts": [],
+  "results": [],
+  "violations": [],
+  "suspensions": [],
+  "certificates": [],
+  "adminActions": [],
+  "learningSessions": {
+    "stu_dl_kdpc8411my5o9gp2": {
+      "userId": "stu_dl_kdpc8411my5o9gp2",
+      "userEmail": "",
+      "displayName": "Student",
+      "minutesSpent": 13,
+      "lastRoute": "/careers",
+      "skillsCompleted": 0,
+      "updatedAt": "2026-12-27T10:31:53.669Z"
+    }
+  },
+  "passports": {},
+  "submissions": [],
+  "payments": [],
+  "upiSubmissions": [],
+  "premiumMembers": {},
+  "adminCredential": null
+}

@@ -1,8 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { AppProvider, useApp } from './context/AppContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
+import { WelcomeCeremony } from './components/WelcomeCeremony';
+import { SecurityShield } from './components/SecurityShield';
+import { MouseGlowField } from './components/MouseGlowField';
+import { WinterBuddiesOverlay } from './components/WinterBuddiesOverlay';
+import { devlearnFetch } from './lib/studentClient';
 import { HomePage } from './pages/HomePage';
 import { CareerDetailsPage, CareersPage } from './pages/CareersPage';
 import { LanguageDetailsPage, LanguagesPage } from './pages/LanguagesPage';
@@ -22,11 +27,39 @@ import {
   SkillsExplorerPage,
   TrendingSalariesPage,
 } from './pages/EngineeringHubPages';
+import { AssessmentCenterPage, VerifyCertificatePage } from './pages/AssessmentCenterPage';
+import {
+  CareerGapAnalyzerPage,
+  CareerPassportPage,
+  ExecutionEnginePage,
+  OpportunityMatcherPage,
+  ProofOfSkillPage,
+} from './pages/CareerIntelligencePages';
 
 function AppRouter() {
-  const { route } = useApp();
+  const { route, user, profile, progressMap, getIdToken } = useApp();
   const [rawPath, queryString] = route.split('?');
   const path = rawPath || '/';
+
+  // Subtle 60-second learning time heartbeat for Admin analytics
+  useEffect(() => {
+    const completedCount = Object.values(progressMap).filter((p) => p.status === 'completed').length;
+    const sendBeat = async () => {
+      try {
+        const token = await getIdToken();
+        await devlearnFetch('/api/learning/heartbeat', {
+          method: 'POST',
+          idToken: token,
+          studentName: profile?.displayName || user?.displayName || 'Student',
+          body: JSON.stringify({ route: path, skillsCompleted: completedCount, deltaMinutes: 1 }),
+        });
+      } catch {
+        // Non-critical telemetry
+      }
+    };
+    const timer = window.setInterval(sendBeat, 60000);
+    return () => window.clearInterval(timer);
+  }, [path, progressMap, getIdToken, profile?.displayName, user?.displayName]);
 
   const renderPage = () => {
     if (path === '/') return <HomePage />;
@@ -58,6 +91,15 @@ function AppRouter() {
     if (path === '/govt-jobs') return <GovernmentJobsPage queryString={queryString} />;
     if (path === '/skills') return <SkillsExplorerPage queryString={queryString} />;
     if (path === '/trending') return <TrendingSalariesPage />;
+    if (path === '/assessments') return <AssessmentCenterPage />;
+    if (path === '/verify-certificate') return <VerifyCertificatePage />;
+    if (path.startsWith('/verify-certificate/')) return <VerifyCertificatePage certId={decodeURIComponent(path.slice('/verify-certificate/'.length))} />;
+    if (path === '/gap-analyzer') return <CareerGapAnalyzerPage />;
+    if (path === '/proof-of-skill') return <ProofOfSkillPage />;
+    if (path === '/execution-engine') return <ExecutionEnginePage />;
+    if (path === '/opportunities') return <OpportunityMatcherPage />;
+    if (path === '/passport') return <CareerPassportPage />;
+    if (path.startsWith('/passport/')) return <CareerPassportPage handleParam={path.slice('/passport/'.length)} />;
     return <HomePage />;
   };
 
@@ -77,13 +119,47 @@ function AppRouter() {
 }
 
 export default function App() {
+  const [showIntro, setShowIntro] = useState(() => {
+    try {
+      return localStorage.getItem('devlearn_intro_done') !== '1';
+    } catch {
+      return false;
+    }
+  });
+  const [forcedReplay, setForcedReplay] = useState(false);
+
+  useEffect(() => {
+    const onReplay = () => {
+      setForcedReplay(true);
+      setShowIntro(true);
+    };
+    window.addEventListener('devlearn:replay-intro', onReplay);
+    return () => window.removeEventListener('devlearn:replay-intro', onReplay);
+  }, []);
+
+  const finishIntro = () => {
+    try {
+      localStorage.setItem('devlearn_intro_done', '1');
+    } catch {
+      // ignore
+    }
+    setForcedReplay(false);
+    setShowIntro(false);
+  };
+
   return (
     <MotionConfig reducedMotion="user">
       <ErrorBoundary>
         <AppProvider>
+          <SecurityShield />
+          <MouseGlowField />
+          <WinterBuddiesOverlay />
           <Layout>
             <AppRouter />
           </Layout>
+          <AnimatePresence>
+            {showIntro && <WelcomeCeremony forceOpen={forcedReplay} onComplete={finishIntro} />}
+          </AnimatePresence>
         </AppProvider>
       </ErrorBoundary>
     </MotionConfig>

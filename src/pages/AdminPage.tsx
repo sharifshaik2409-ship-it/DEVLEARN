@@ -1,279 +1,474 @@
-import React, { useEffect, useState } from 'react';
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  limit,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-} from 'firebase/firestore';
-import { ShieldCheck, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Award, CheckCircle2, Clock, Lock, LogOut, ShieldAlert, ShieldCheck, Sparkles, Users } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { db, sanitizeDocId } from '../lib/firebase';
-import type { VideoLanguage } from '../types';
 
-interface AdminMetrics {
-  youtubeConfigured: boolean;
-  geminiConfigured: boolean;
-  youtubeUnitsUsed: number;
-  youtubeDailyLimit: number;
-  cacheEntries: number;
-  aiRequestsToday: number;
-  date: string;
-}
-
-interface ContactMsg {
-  id: string;
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-  status: 'open' | 'resolved';
+interface AdminOverview {
+  metrics: { youtubeUnitsUsed: number; youtubeDailyLimit: number; cacheEntries: number; aiRequestsToday: number };
+  learningSessions: Array<{ userId: string; userEmail: string; displayName: string; minutesSpent: number; lastRoute: string; skillsCompleted: number; updatedAt: string }>;
+  suspensions: Array<{ id: string; userName: string; userEmail: string; courseName: string; round: number; reason: string; suspendedAt: string; suspensionUntil: string; isActive: boolean; liftedBy?: string }>;
+  attempts: Array<{ id: string; userName: string; courseId: string; round: number; status: string; score?: number; totalQuestions: number; violationCount: number }>;
+  certificates: Array<{ id: string; certificateNumber: string; certificateName: string; courseName: string; certificateType: string; completionDate: string; verificationStatus: 'valid' | 'revoked' }>;
+  courses: Array<{ id: string; name: string; category: string; domainName: string; round1PassMarks: number; round2PassMarks: number; round3PassMarks: number }>;
+  customQuestions: Array<{ id: string; courseId: string; round: number; topic: string; questionText: string; approvalStatus: string }>;
+  adminActions: Array<{ id: string; adminId: string; actionType: string; targetId: string; reason: string; occurredAt: string }>;
+  upiSubmissions?: Array<{
+    id: string;
+    userName: string;
+    userEmail: string;
+    referenceId: string;
+    referenceType: 'utr_12' | 'txn_23';
+    days: number;
+    amountInr: number;
+    status: 'pending_review' | 'approved' | 'rejected_suspended';
+    submittedAt: string;
+  }>;
 }
 
 export function AdminPage() {
-  const { user, isAdmin, careers, curatedVideos, refreshPublicCatalog, getIdToken, showToast } = useApp();
-  const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
-  const [messages, setMessages] = useState<ContactMsg[]>([]);
+  const { isAdmin: fbAdmin, getIdToken, showToast } = useApp();
+  // Session token stays strictly in React memory (never stored in localStorage!)
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminEmailDisplay, setAdminEmailDisplay] = useState('');
+  const [setupRequired, setSetupRequired] = useState(false);
 
-  // New Custom Career Role form
-  const [roleTitle, setRoleTitle] = useState('');
-  const [roleCategory, setRoleCategory] = useState('Software Development');
-  const [roleTagline, setRoleTagline] = useState('');
-  const [roleOverview, setRoleOverview] = useState('');
-  const [roleTools, setRoleTools] = useState('');
-  const [roleRefUrl, setRoleRefUrl] = useState('https://roadmap.sh/');
+  // Login / First-run Setup form (NO credentials ever hardcoded or shown!)
+  const [emailInput, setEmailInput] = useState('');
+  const [passInput, setPassInput] = useState('');
+  const [authError, setAuthError] = useState('');
 
-  // Curated Video form
-  const [vidUrl, setVidUrl] = useState('');
-  const [vidTitle, setVidTitle] = useState('');
-  const [vidChannel, setVidChannel] = useState('');
-  const [vidCareerId, setVidCareerId] = useState('ai-engineer');
-  const [vidSkillId, setVidSkillId] = useState('ai-python');
-  const [vidLang, setVidLang] = useState<VideoLanguage>('English');
-  const [vidLevel, setVidLevel] = useState<'Beginner' | 'Intermediate' | 'Advanced'>('Beginner');
+  const [tab, setTab] = useState<'users' | 'upi' | 'suspensions' | 'exams' | 'certs' | 'audit'>('users');
+  const [overview, setOverview] = useState<AdminOverview | null>(null);
+
+  // Create Course & AI MCQ states
+  const [newCourseName, setNewCourseName] = useState('');
+  const [newCourseCat, setNewCourseCat] = useState<'domain' | 'language'>('domain');
+  const [newCourseDomain, setNewCourseDomain] = useState('Software Development');
+  const [aiCourseId, setAiCourseId] = useState('lang-python');
+  const [aiRound, setAiRound] = useState<1 | 2 | 3>(1);
+  const [generatingAi, setGeneratingAi] = useState(false);
+
+  const authHeaders = useCallback(async () => {
+    const h: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (adminToken) {
+      h.Authorization = `Bearer ${adminToken}`;
+    } else if (fbAdmin) {
+      const t = await getIdToken();
+      if (t) h.Authorization = `Bearer ${t}`;
+    }
+    return h;
+  }, [adminToken, fbAdmin, getIdToken]);
+
+  const loadOverview = useCallback(async () => {
+    const h = await authHeaders();
+    if (!h.Authorization) return;
+    const res = await fetch('/api/admin/overview', { headers: h });
+    if (res.ok) {
+      setOverview(await res.json());
+    }
+  }, [authHeaders]);
 
   useEffect(() => {
-    if (!isAdmin) return;
-    (async () => {
-      const token = await getIdToken();
-      if (token) {
-        fetch('/api/admin/metrics', { headers: { Authorization: `Bearer ${token}` } })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((d) => d && setMetrics(d))
-          .catch(() => null);
-      }
-      try {
-        const snap = await getDocs(query(collection(db, 'contact_messages'), limit(30)));
-        setMessages(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ContactMsg, 'id'>) })));
-      } catch {
-        // ignore if empty
-      }
-    })();
-  }, [isAdmin, getIdToken]);
+    fetch('/api/admin/auth-status')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setSetupRequired(Boolean(d.setupRequired));
+      })
+      .catch(() => null);
+  }, []);
 
-  if (!user || !isAdmin) {
+  useEffect(() => {
+    if (adminToken || fbAdmin) {
+      void loadOverview();
+    }
+  }, [adminToken, fbAdmin, loadOverview]);
+
+  const handleAdminSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    const endpoint = setupRequired ? '/api/admin/setup' : '/api/admin/login';
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: emailInput.trim(), password: passInput }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setAuthError(data.error || 'Authentication failed.');
+      return;
+    }
+    setAdminToken(data.token);
+    setAdminEmailDisplay(data.email);
+    setSetupRequired(false);
+    setPassInput('');
+    showToast('Administrator access verified.', 'success');
+  };
+
+  if (!adminToken && !fbAdmin) {
     return (
-      <div className="max-w-lg mx-auto py-16 text-center">
-        <ShieldCheck className="w-8 h-8 text-slate-400 mx-auto mb-3" />
-        <h1 className="font-display text-2xl font-semibold mb-2">Admin access restricted</h1>
-        <p className="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          This console is protected by both server-side ID token verification and Firestore security rules.
-        </p>
+      <div className="max-w-md mx-auto py-14 space-y-6">
+        <div className="text-center space-y-2">
+          <span className="w-12 h-12 rounded-2xl bg-violet-600/20 border border-violet-400/40 inline-flex items-center justify-center">
+            <Lock className="w-6 h-6 text-violet-300" />
+          </span>
+          <h1 className="font-display text-2xl font-bold">
+            {setupRequired ? 'Claim Administrator Access' : 'Administrator Sign In'}
+          </h1>
+          <p className="text-xs text-light-on-surface-variant dark:text-slate-400">
+            {setupRequired
+              ? 'First-run setup: choose your admin email and a strong password (or set ADMIN_DASHBOARD_EMAIL and ADMIN_DASHBOARD_PASSWORD in Settings > Secrets).'
+              : 'Private server-verified access for managing users, assessments, suspensions, and certificates.'}
+          </p>
+        </div>
+
+        <form onSubmit={handleAdminSubmit} className="p-6 rounded-2xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10 space-y-4">
+          <input
+            type="email"
+            required
+            autoComplete="off"
+            value={emailInput}
+            onChange={(e) => setEmailInput(e.target.value)}
+            placeholder="Admin email"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-light-surface-container dark:bg-[#1A1142] border border-white/15 text-sm focus:outline-none focus:border-violet-400"
+          />
+          <input
+            type="password"
+            required
+            minLength={setupRequired ? 8 : 1}
+            autoComplete="new-password"
+            value={passInput}
+            onChange={(e) => setPassInput(e.target.value)}
+            placeholder={setupRequired ? 'Create password (8+ chars)' : 'Password'}
+            className="w-full px-3.5 py-2.5 rounded-xl bg-light-surface-container dark:bg-[#1A1142] border border-white/15 text-sm focus:outline-none focus:border-violet-400"
+          />
+          {authError && <p className="text-xs text-rose-400">{authError}</p>}
+          <button type="submit" className="w-full py-2.5 rounded-xl text-xs font-bold text-white explore-cta cursor-pointer">
+            {setupRequired ? 'Complete Setup & Open Console' : 'Sign In'}
+          </button>
+        </form>
       </div>
     );
   }
 
-  const handleAddCareer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const id = sanitizeDocId(roleTitle);
-    try {
-      await setDoc(doc(db, 'career_roles', id), {
-        id,
-        title: roleTitle.trim().slice(0, 120),
-        category: roleCategory,
-        tagline: roleTagline.trim().slice(0, 240),
-        overview: roleOverview.trim().slice(0, 1200),
-        estimatedDuration: '6–9 months',
-        roadmapRefUrl: roleRefUrl.trim().slice(0, 300),
-        languages: [],
-        tools: roleTools.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 20),
-        createdBy: user.uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      setRoleTitle('');
-      setRoleTagline('');
-      setRoleOverview('');
-      setRoleTools('');
-      await refreshPublicCatalog();
-      showToast('Added custom career role to Firestore.', 'success');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Unable to add role.', 'error');
+  const removeSuspension = async (id: string) => {
+    const h = await authHeaders();
+    const res = await fetch(`/api/admin/suspensions/${id}/remove`, {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({ reason: 'Manually lifted via DEVLEARN Admin Dashboard' }),
+    });
+    if (res.ok) {
+      showToast('Suspension removed.', 'success');
+      await loadOverview();
     }
   };
 
-  const handleAddCuratedVideo = async (e: React.FormEvent) => {
+  const addCourse = async (e: React.FormEvent) => {
     e.preventDefault();
-    const match = vidUrl.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
-    const videoId = match?.[1] || sanitizeDocId(vidTitle).slice(0, 20);
-    try {
-      await setDoc(doc(db, 'curated_videos', videoId), {
-        videoId,
-        title: vidTitle.trim().slice(0, 300),
-        channelTitle: vidChannel.trim().slice(0, 160),
-        videoUrl: vidUrl.trim().slice(0, 400),
-        thumbnailUrl: match?.[1] ? `https://i.ytimg.com/vi/${match[1]}/hqdefault.jpg` : '',
-        careerId: sanitizeDocId(vidCareerId),
-        skillId: sanitizeDocId(vidSkillId),
-        language: vidLang,
-        level: vidLevel,
-        status: 'approved',
-        verifiedBy: user.uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      setVidUrl('');
-      setVidTitle('');
-      setVidChannel('');
-      await refreshPublicCatalog();
-      showToast('Approved curated YouTube tutorial.', 'success');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Unable to add video.', 'error');
+    const h = await authHeaders();
+    const res = await fetch('/api/admin/courses', {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({
+        name: newCourseName,
+        category: newCourseCat,
+        domainName: newCourseDomain,
+        badge: newCourseName.slice(0, 2),
+      }),
+    });
+    if (res.ok) {
+      setNewCourseName('');
+      showToast('Added course to Assessment Center.', 'success');
+      await loadOverview();
     }
   };
 
-  const toggleMsgStatus = async (m: ContactMsg) => {
-    const next = m.status === 'open' ? 'resolved' : 'open';
-    await updateDoc(doc(db, 'contact_messages', m.id), { status: next });
-    setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, status: next } : x)));
+  const generateAiMcqs = async () => {
+    setGeneratingAi(true);
+    try {
+      const h = await authHeaders();
+      const res = await fetch('/api/admin/ai/generate-questions', {
+        method: 'POST',
+        headers: h,
+        body: JSON.stringify({ courseId: aiCourseId, round: aiRound, count: 3 }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to generate MCQs.');
+      showToast(`Generated ${data.drafts?.length || 0} draft MCQ(s) awaiting approval.`, 'success');
+      await loadOverview();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Generation error.', 'error');
+    } finally {
+      setGeneratingAi(false);
+    }
+  };
+
+  const approveQuestion = async (id: string) => {
+    const h = await authHeaders();
+    const res = await fetch(`/api/admin/questions/${id}/approve`, { method: 'POST', headers: h });
+    if (res.ok) {
+      showToast('Approved question into live bank.', 'success');
+      await loadOverview();
+    }
+  };
+
+  const toggleCertRevoke = async (id: string) => {
+    const h = await authHeaders();
+    const res = await fetch(`/api/admin/certificates/${id}/revoke`, { method: 'POST', headers: h });
+    if (res.ok) {
+      showToast('Updated certificate verification status.', 'info');
+      await loadOverview();
+    }
+  };
+
+  const reviewUpi = async (id: string, decision: 'approve' | 'reject_suspend') => {
+    const h = await authHeaders();
+    const res = await fetch(`/api/admin/upi/${id}/review`, {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({
+        decision,
+        note: decision === 'approve' ? 'Verified in PhonePe bank statement' : 'Payment not found in PhonePe statement',
+      }),
+    });
+    if (res.ok) {
+      showToast(
+        decision === 'approve' ? 'UPI payment approved & Premium activated!' : 'Submission rejected & account suspended.',
+        decision === 'approve' ? 'success' : 'error'
+      );
+      await loadOverview();
+    }
   };
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight">Admin Console</h1>
-        <p className="text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-          Manage custom career roles, curated YouTube videos, API quotas, and contact messages.
-        </p>
-      </div>
-
-      {/* Metrics Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
-          <p className="text-xs text-slate-500">Career Roles</p>
-          <p className="font-mono text-xl font-semibold tabular-nums mt-1">{careers.length}</p>
-        </div>
-        <div className="p-4 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
-          <p className="text-xs text-slate-500">YouTube Quota Today</p>
-          <p className="font-mono text-xl font-semibold tabular-nums mt-1">
-            {metrics ? `${metrics.youtubeUnitsUsed} / ${metrics.youtubeDailyLimit}` : '—'}
+    <div className="space-y-6 pb-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold flex items-center gap-2">
+            <ShieldCheck className="w-6 h-6 text-emerald-400" /> DEVLEARN Admin Dashboard
+          </h1>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Track learners, study times, skills, exam suspensions, AI draft MCQs, and issued certificates.
           </p>
         </div>
-        <div className="p-4 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
-          <p className="text-xs text-slate-500">AI Requests Today</p>
-          <p className="font-mono text-xl font-semibold tabular-nums mt-1">{metrics?.aiRequestsToday ?? '—'}</p>
-        </div>
-        <div className="p-4 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
-          <p className="text-xs text-slate-500">Integrations</p>
-          <p className="text-xs font-medium mt-2">
-            Gemini: {metrics?.geminiConfigured ? 'Configured' : 'Missing'} · YT: {metrics?.youtubeConfigured ? 'Configured' : 'Missing'}
-          </p>
+        <div className="flex items-center gap-3 text-xs">
+          {adminEmailDisplay && <span className="text-slate-400">{adminEmailDisplay}</span>}
+          {adminToken && (
+            <button type="button" onClick={() => setAdminToken(null)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 cursor-pointer">
+              <LogOut className="w-3.5 h-3.5" /> Lock Session
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Add Career Role */}
-        <form onSubmit={handleAddCareer} className="p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant space-y-3">
-          <h2 className="font-display font-semibold text-base">Add Career Role (No Code Edit)</h2>
-          <input required value={roleTitle} onChange={(e) => setRoleTitle(e.target.value)} placeholder="Role Title (e.g., Robotics Software Engineer)" className="w-full px-3 py-2 text-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-[#FAFAFA] dark:bg-[#0D1320]" />
-          <input required value={roleCategory} onChange={(e) => setRoleCategory(e.target.value)} placeholder="Category" className="w-full px-3 py-2 text-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-[#FAFAFA] dark:bg-[#0D1320]" />
-          <input required value={roleTagline} onChange={(e) => setRoleTagline(e.target.value)} placeholder="Short tagline" className="w-full px-3 py-2 text-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-[#FAFAFA] dark:bg-[#0D1320]" />
-          <textarea required rows={3} value={roleOverview} onChange={(e) => setRoleOverview(e.target.value)} placeholder="Career overview" className="w-full px-3 py-2 text-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-[#FAFAFA] dark:bg-[#0D1320]" />
-          <input value={roleTools} onChange={(e) => setRoleTools(e.target.value)} placeholder="Comma-separated tools" className="w-full px-3 py-2 text-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-[#FAFAFA] dark:bg-[#0D1320]" />
-          <input value={roleRefUrl} onChange={(e) => setRoleRefUrl(e.target.value)} placeholder="Reference URL" className="w-full px-3 py-2 text-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-[#FAFAFA] dark:bg-[#0D1320]" />
-          <button type="submit" className="px-4 py-2 text-xs font-medium bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container hover:opacity-90 rounded-lg cursor-pointer">
-            Publish Career Role
-          </button>
-        </form>
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="p-4 rounded-xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10">
+          <p className="text-xs text-slate-400 flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-cyan-400" /> Tracked Learners</p>
+          <p className="font-mono text-2xl font-bold mt-1">{overview?.learningSessions.length || 0}</p>
+        </div>
+        <div className="p-4 rounded-xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10">
+          <p className="text-xs text-slate-400 flex items-center gap-1.5"><ShieldAlert className="w-3.5 h-3.5 text-rose-400" /> Active Suspensions</p>
+          <p className="font-mono text-2xl font-bold mt-1">{overview?.suspensions.filter((s) => s.isActive).length || 0}</p>
+        </div>
+        <div className="p-4 rounded-xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10">
+          <p className="text-xs text-slate-400 flex items-center gap-1.5"><Award className="w-3.5 h-3.5 text-amber-400" /> Certificates Issued</p>
+          <p className="font-mono text-2xl font-bold mt-1">{overview?.certificates.length || 0}</p>
+        </div>
+        <div className="p-4 rounded-xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10">
+          <p className="text-xs text-slate-400 flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-emerald-400" /> Total Study Mins</p>
+          <p className="font-mono text-2xl font-bold mt-1">
+            {overview?.learningSessions.reduce((s, u) => s + u.minutesSpent, 0) || 0}
+          </p>
+        </div>
+      </div>
 
-        {/* Approve Curated Video */}
-        <form onSubmit={handleAddCuratedVideo} className="p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant space-y-3">
-          <h2 className="font-display font-semibold text-base">Approve Verified YouTube Tutorial</h2>
-          <input required value={vidUrl} onChange={(e) => setVidUrl(e.target.value)} placeholder="Real YouTube Watch URL" className="w-full px-3 py-2 text-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-[#FAFAFA] dark:bg-[#0D1320]" />
-          <input required value={vidTitle} onChange={(e) => setVidTitle(e.target.value)} placeholder="Video Title" className="w-full px-3 py-2 text-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-[#FAFAFA] dark:bg-[#0D1320]" />
-          <input required value={vidChannel} onChange={(e) => setVidChannel(e.target.value)} placeholder="Channel Title" className="w-full px-3 py-2 text-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-[#FAFAFA] dark:bg-[#0D1320]" />
-          <div className="grid grid-cols-2 gap-2">
-            <input required value={vidCareerId} onChange={(e) => setVidCareerId(e.target.value)} placeholder="Career ID (e.g. ai-engineer)" className="px-3 py-2 text-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-[#FAFAFA] dark:bg-[#0D1320]" />
-            <input required value={vidSkillId} onChange={(e) => setVidSkillId(e.target.value)} placeholder="Skill ID (e.g. ai-python)" className="px-3 py-2 text-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-[#FAFAFA] dark:bg-[#0D1320]" />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <select value={vidLang} onChange={(e) => setVidLang(e.target.value as VideoLanguage)} className="px-3 py-2 text-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-[#FAFAFA] dark:bg-[#0D1320]">
-              <option value="English">English</option>
-              <option value="Hindi">Hindi</option>
-              <option value="Telugu">Telugu</option>
-            </select>
-            <select value={vidLevel} onChange={(e) => setVidLevel(e.target.value as 'Beginner' | 'Intermediate' | 'Advanced')} className="px-3 py-2 text-sm border border-light-outline-variant dark:border-dark-outline-variant rounded-lg bg-[#FAFAFA] dark:bg-[#0D1320]">
-              <option value="Beginner">Beginner</option>
-              <option value="Intermediate">Intermediate</option>
-              <option value="Advanced">Advanced</option>
-            </select>
-          </div>
-          <button type="submit" className="px-4 py-2 text-xs font-medium bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container rounded-lg cursor-pointer">
-            Approve & Map Video
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-2">
+        {([
+          ['users', 'Users & Learning Times'],
+          ['upi', `UPI Payments (${overview?.upiSubmissions?.filter((u) => u.status === 'pending_review').length || 0})`],
+          ['suspensions', 'Suspensions & Attempts'],
+          ['exams', 'Courses & AI MCQs'],
+          ['certs', 'Certificates'],
+          ['audit', 'Audit Log'],
+        ] as const).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer ${tab === key ? 'bg-violet-600 text-white border-violet-400' : 'bg-light-surface-container-low dark:bg-[#110A2B] border-white/10 text-slate-300'}`}
+          >
+            {label}
           </button>
-          {curatedVideos.length > 0 && (
-            <div className="pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant space-y-1.5 text-xs">
-              {curatedVideos.map((v) => (
-                <div key={v.videoId} className="flex items-center justify-between gap-2">
-                  <span className="truncate">{v.title} ({v.language})</span>
+        ))}
+      </div>
+
+      {tab === 'users' && (
+        <div className="rounded-2xl border border-white/10 bg-light-surface-container-low dark:bg-[#110A2B] overflow-x-auto">
+          <table className="w-full text-left text-xs min-w-[600px]">
+            <thead className="bg-white/[0.04] text-slate-400 uppercase text-[11px]">
+              <tr><th className="p-3.5">Learner</th><th className="p-3.5">Email / ID</th><th className="p-3.5">Learning Time</th><th className="p-3.5">Skills Completed</th><th className="p-3.5">Last Route</th></tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.06]">
+              {(overview?.learningSessions || []).map((s) => (
+                <tr key={s.userId}>
+                  <td className="p-3.5 font-semibold">{s.displayName}</td>
+                  <td className="p-3.5 font-mono text-slate-400">{s.userEmail || s.userId}</td>
+                  <td className="p-3.5 font-mono text-emerald-300">{s.minutesSpent} min</td>
+                  <td className="p-3.5 font-mono">{s.skillsCompleted}</td>
+                  <td className="p-3.5 font-mono text-slate-400">{s.lastRoute}</td>
+                </tr>
+              ))}
+              {(!overview?.learningSessions || overview.learningSessions.length === 0) && (
+                <tr><td colSpan={5} className="p-6 text-center text-slate-400">Learning sessions appear here automatically as students study.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === 'upi' && (
+        <div className="space-y-3">
+          {(overview?.upiSubmissions || []).map((u) => (
+            <div key={u.id} className="p-4 rounded-2xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="space-y-1">
+                <p className="font-bold text-white">
+                  {u.userName} ({u.userEmail || 'Student'}) · <span className="text-amber-300">₹{u.amountInr} ({u.days}d)</span>
+                </p>
+                <p className="font-mono text-cyan-300">
+                  {u.referenceType === 'utr_12' ? '12-Digit UTR' : '23-Char Txn ID'}: {u.referenceId}
+                </p>
+                <p className="text-slate-400">
+                  Submitted: {new Date(u.submittedAt).toLocaleString()} · Status:{' '}
+                  <strong className={u.status === 'approved' ? 'text-emerald-400' : u.status === 'rejected_suspended' ? 'text-rose-400' : 'text-amber-300'}>
+                    {u.status.replace('_', ' ').toUpperCase()}
+                  </strong>
+                </p>
+              </div>
+              {u.status === 'pending_review' && (
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={async () => {
-                      await deleteDoc(doc(db, 'curated_videos', v.videoId));
-                      await refreshPublicCatalog();
-                    }}
-                    className="text-slate-400 hover:text-rose-600 cursor-pointer"
-                    aria-label="Delete curated video"
+                    onClick={() => void reviewUpi(u.id, 'approve')}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    Approve &amp; Activate Premium
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => void reviewUpi(u.id, 'reject_suspend')}
+                    className="px-3.5 py-2 rounded-xl bg-rose-600 text-white font-bold cursor-pointer"
+                  >
+                    Reject &amp; Suspend
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+          {(!overview?.upiSubmissions || overview.upiSubmissions.length === 0) && (
+            <p className="text-xs text-slate-400 p-6 rounded-2xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10 text-center">
+              No direct UPI payment references submitted yet.
+            </p>
+          )}
+        </div>
+      )}
+
+      {tab === 'suspensions' && (
+        <div className="space-y-4">
+          {(overview?.suspensions || []).map((s) => (
+            <div key={s.id} className="p-4 rounded-2xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div>
+                <p className="font-bold">{s.userName} · {s.courseName} (Round {s.round})</p>
+                <p className="text-slate-400">{s.reason} · Until: {new Date(s.suspensionUntil).toLocaleString()}</p>
+                <p className={s.isActive ? 'text-rose-400 font-semibold' : 'text-emerald-400'}>
+                  {s.isActive ? 'ACTIVE SUSPENSION' : `Lifted${s.liftedBy ? ` by ${s.liftedBy}` : ''}`}
+                </p>
+              </div>
+              {s.isActive && (
+                <button type="button" onClick={() => void removeSuspension(s.id)} className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
+                  REMOVE SUSPENSION
+                </button>
+              )}
+            </div>
+          ))}
+          {(!overview?.suspensions || overview.suspensions.length === 0) && (
+            <p className="text-xs text-slate-400 p-6 rounded-2xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10 text-center">No suspensions recorded.</p>
+          )}
+        </div>
+      )}
+
+      {tab === 'exams' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
+          <form onSubmit={addCourse} className="p-5 rounded-2xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10 space-y-3">
+            <h2 className="font-display text-base font-bold">Add Examination Course</h2>
+            <input required value={newCourseName} onChange={(e) => setNewCourseName(e.target.value)} placeholder="Course name" className="w-full px-3 py-2 rounded-xl bg-black/25 border border-white/10" />
+            <div className="grid grid-cols-2 gap-2">
+              <select value={newCourseCat} onChange={(e) => setNewCourseCat(e.target.value as 'domain' | 'language')} className="px-3 py-2 rounded-xl bg-black/25 border border-white/10">
+                <option value="domain">Domain</option><option value="language">Language</option>
+              </select>
+              <input value={newCourseDomain} onChange={(e) => setNewCourseDomain(e.target.value)} placeholder="Domain name" className="px-3 py-2 rounded-xl bg-black/25 border border-white/10" />
+            </div>
+            <button type="submit" className="px-4 py-2 rounded-xl font-bold text-white explore-cta cursor-pointer">Create Course</button>
+          </form>
+
+          <div className="p-5 rounded-2xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10 space-y-3">
+            <h2 className="font-display text-base font-bold flex items-center gap-1.5"><Sparkles className="w-4 h-4 text-amber-300" /> AI MCQ Draft Generator</h2>
+            <div className="grid grid-cols-2 gap-2">
+              <select value={aiCourseId} onChange={(e) => setAiCourseId(e.target.value)} className="px-3 py-2 rounded-xl bg-black/25 border border-white/10">
+                {(overview?.courses || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+              <select value={aiRound} onChange={(e) => setAiRound(Number(e.target.value) as 1 | 2 | 3)} className="px-3 py-2 rounded-xl bg-black/25 border border-white/10">
+                <option value={1}>Round 1 (Beginner)</option><option value={2}>Round 2 (Intermediate)</option><option value={3}>Round 3 (Advanced)</option>
+              </select>
+            </div>
+            <button type="button" disabled={generatingAi} onClick={() => void generateAiMcqs()} className="px-4 py-2 rounded-xl font-bold bg-amber-400 text-slate-950 cursor-pointer">
+              {generatingAi ? 'Generating Drafts...' : 'Generate 3 Draft MCQs'}
+            </button>
+            <div className="space-y-2 max-h-48 overflow-y-auto pt-2">
+              {(overview?.customQuestions || []).map((q) => (
+                <div key={q.id} className="p-2.5 rounded-lg bg-black/25 border border-white/10 flex items-center justify-between gap-2">
+                  <span className="truncate">{q.topic}: {q.questionText}</span>
+                  {q.approvalStatus === 'draft' ? (
+                    <button type="button" onClick={() => void approveQuestion(q.id)} className="px-2 py-1 rounded bg-emerald-600 text-white shrink-0 cursor-pointer">Approve</button>
+                  ) : (
+                    <span className="text-emerald-400 inline-flex items-center gap-1 shrink-0"><CheckCircle2 className="w-3 h-3" /> Live</span>
+                  )}
                 </div>
               ))}
             </div>
-          )}
-        </form>
-      </div>
-
-      {/* Contact Messages */}
-      <div className="p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
-        <h2 className="font-display font-semibold text-base mb-4">Contact Messages ({messages.length})</h2>
-        {messages.length === 0 ? (
-          <p className="text-sm text-slate-500">No messages submitted yet.</p>
-        ) : (
-          <div className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
-            {messages.map((m) => (
-              <div key={m.id} className="py-3 flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-sm font-medium">{m.subject}</p>
-                  <p className="text-xs text-slate-500 mb-1">{m.name} · {m.email} · {m.status}</p>
-                  <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{m.message}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => toggleMsgStatus(m)}
-                  className="text-xs font-medium text-blue-600 hover:underline shrink-0 cursor-pointer"
-                >
-                  Mark {m.status === 'open' ? 'resolved' : 'open'}
-                </button>
-              </div>
-            ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
+
+      {tab === 'certs' && (
+        <div className="space-y-2">
+          {(overview?.certificates || []).map((c) => (
+            <div key={c.id} className="p-4 rounded-xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div>
+                <p className="font-bold">{c.certificateName} — {c.courseName} ({c.certificateType})</p>
+                <p className="font-mono text-slate-400">{c.certificateNumber} · {c.completionDate}</p>
+              </div>
+              <button type="button" onClick={() => void toggleCertRevoke(c.id)} className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${c.verificationStatus === 'valid' ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}`}>
+                {c.verificationStatus === 'valid' ? 'Revoke' : 'Restore'}
+              </button>
+            </div>
+          ))}
+          {(!overview?.certificates || overview.certificates.length === 0) && (
+            <p className="text-xs text-slate-400 p-6 text-center rounded-xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10">No certificates issued yet.</p>
+          )}
+        </div>
+      )}
+
+      {tab === 'audit' && (
+        <div className="space-y-2 text-xs">
+          {(overview?.adminActions || []).map((a) => (
+            <div key={a.id} className="p-3 rounded-xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10 flex flex-wrap justify-between gap-2">
+              <span><strong className="text-violet-300">{a.actionType}</strong> · {a.targetId} — {a.reason}</span>
+              <span className="font-mono text-slate-400">{a.adminId} · {new Date(a.occurredAt).toLocaleString()}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

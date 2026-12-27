@@ -15,6 +15,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { findSkillAcrossCareers } from '../data/careers';
 import { YouTubePlayerModal, type PlayableVideo } from '../components/YouTubePlayerModal';
+import { LiveRoadmapGraph } from '../components/LiveRoadmapGraph';
 import type { VideoLanguage, YouTubeVideoItem } from '../types';
 
 const STAGE_META: Array<{
@@ -78,6 +79,7 @@ export function RoadmapsPage() {
   const [vidMessage, setVidMessage] = useState<string | null>(null);
   const [searchUrl, setSearchUrl] = useState<string | null>(null);
   const [activeVideo, setActiveVideo] = useState<PlayableVideo | null>(null);
+  const [viewMode, setViewMode] = useState<'graph' | 'columns'>('graph');
 
   useEffect(() => {
     if (!selectedCareer) return;
@@ -301,9 +303,70 @@ export function RoadmapsPage() {
         </div>
       </section>
 
+      {/* Sign-In First Banner to Persist Progress */}
+      {!user && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-400/40 bg-gradient-to-r from-cyan-950/60 via-[#101835] to-violet-950/60 px-5 py-3.5 text-white">
+          <div className="text-xs sm:text-sm">
+            <strong className="text-cyan-200">Sign in first to store your data:</strong>{' '}
+            <span className="text-slate-300">
+              Save your roadmap progress, notes, skill completions, and certificates securely under your account.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/login')}
+            className="rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white cursor-pointer shrink-0"
+          >
+            Sign In First →
+          </button>
+        </div>
+      )}
+
+      {/* View Mode Switcher: Live Motion Graph vs 3-Stage Columns */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-xl border border-white/15 bg-[#110A2B] p-1">
+          <button
+            type="button"
+            onClick={() => setViewMode('graph')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              viewMode === 'graph' ? 'bg-violet-600 text-white shadow' : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            Live Motion Graph (roadmap.sh)
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('columns')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              viewMode === 'columns' ? 'bg-violet-600 text-white shadow' : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            3-Stage Columns
+          </button>
+        </div>
+        <a
+          href={selectedCareer.roadmapShUrl || 'https://roadmap.sh/'}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300 hover:underline"
+        >
+          View Official roadmap.sh Reference <ExternalLink className="w-3.5 h-3.5" />
+        </a>
+      </div>
+
       {/* Roadmap Stages + Selected Skill Resource Drawer */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* 3-Stage Interactive Tree (mirrors attached image_ae18040f.png top-right panel) */}
+        {viewMode === 'graph' ? (
+          <div className="lg:col-span-8">
+            <LiveRoadmapGraph
+              career={selectedCareer}
+              activeSkillId={activeSkill?.id || ''}
+              progressMap={progressMap}
+              onSelectSkill={(id) => setActiveSkillId(id)}
+            />
+          </div>
+        ) : (
+        /* 3-Stage Interactive Tree (mirrors attached image_ae18040f.png top-right panel) */
         <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch relative">
           {STAGE_META.map((stage, stageIdx) => {
             const stageSkills = selectedCareer.roadmap.filter((s) => s.level === stage.level);
@@ -311,7 +374,7 @@ export function RoadmapsPage() {
             return (
               <div
                 key={stage.level}
-                className={`relative rounded-xl bg-light-surface-container-low dark:bg-[#0F142B]/95 border flex flex-col ${stage.cardBorder} transition-colors`}
+                className={`relative rounded-xl bg-light-surface-container-low dark:bg-[#110A2B]/95 border flex flex-col ${stage.cardBorder} transition-colors`}
               >
                 <div className={`px-4 py-3 rounded-t-[11px] border-b flex items-center justify-between ${stage.headerGradient}`}>
                   <div>
@@ -380,6 +443,7 @@ export function RoadmapsPage() {
             );
           })}
         </div>
+        )}
 
         {/* Inline Sticky Selected Skill & Multilingual YouTube Resources Panel */}
         {activeSkill && (

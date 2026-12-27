@@ -123,7 +123,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const saved = localStorage.getItem('devpath_theme');
+    const saved = localStorage.getItem('devlearn_theme_v2');
     return saved === 'light' ? 'light' : 'dark';
   });
   const [route, setRoute] = useState<string>(() => window.location.hash.slice(1) || '/');
@@ -154,7 +154,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
-    localStorage.setItem('devpath_theme', theme);
+    localStorage.setItem('devlearn_theme_v2', theme);
   }, [theme]);
 
   const toggleTheme = useCallback(() => {

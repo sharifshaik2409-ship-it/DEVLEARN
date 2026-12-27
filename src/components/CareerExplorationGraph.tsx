@@ -428,7 +428,7 @@ export function CareerExplorationGraph() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.4 }}
-          className="rounded-xl p-5 bg-[#0E132B] border border-cyan-400/25 text-white"
+          className="rounded-xl p-5 bg-[#110A2B] border border-cyan-400/25 text-white"
         >
           <p className="text-[11px] font-mono text-slate-400">Skill Analysis</p>
           <h3 className="font-display text-sm font-bold text-cyan-300 mt-0.5 mb-5">
@@ -463,7 +463,7 @@ export function CareerExplorationGraph() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.4, delay: 0.08 }}
-          className="rounded-xl p-5 bg-[#0E132B] border border-fuchsia-400/25 text-white flex flex-col justify-between"
+          className="rounded-xl p-5 bg-[#110A2B] border border-fuchsia-400/25 text-white flex flex-col justify-between"
         >
           <div>
             <p className="text-[11px] font-mono text-slate-400">Skill Development Gaps</p>
@@ -523,7 +523,7 @@ export function CareerExplorationGraph() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.4, delay: 0.16 }}
-          className="rounded-xl p-5 bg-[#0E132B] border border-amber-400/25 text-white flex flex-col justify-between"
+          className="rounded-xl p-5 bg-[#110A2B] border border-amber-400/25 text-white flex flex-col justify-between"
         >
           <div>
             <p className="text-[11px] font-mono text-slate-400">Career Path Progress</p>
