@@ -22,7 +22,6 @@ import {
   type StoredAttempt,
   type StoredCertificate,
   type StoredPassport,
-  type StoredPaymentOrder,
   type StoredUpiSubmission,
 } from './examStore';
 
@@ -737,7 +736,6 @@ export function registerDevlearnRoutes(
       customQuestions: store.customQuestions,
       adminActions: store.adminActions.slice(0, 80),
       submissions: store.submissions.slice(0, 60),
-      payments: store.payments.slice(0, 100),
       upiSubmissions: store.upiSubmissions.slice(0, 100),
       premiumMembers: Object.values(store.premiumMembers).slice(0, 100),
     });
@@ -1167,74 +1165,42 @@ export function registerDevlearnRoutes(
   });
 
   // =========================================================================
-  // 7. RAZORPAY ₹9/DAY PREMIUM PAYMENTS (Server-computed price & HMAC verify)
+  // 7. DIRECT UPI QR PAYMENT VERIFICATION (9052257955-2@ibl)
+  //    ₹9 per round per day — strictly for Round 1, Round 2, and Round 3 exams.
+  //    Sign-up is OPTIONAL (guest student sessions supported).
+  //    Validates 12-digit UTR or 23-char mixed alphanumeric Transaction ID,
+  //    blocks duplicates/fake patterns, queues for SharifShaik Admin bank audit.
   // =========================================================================
-  const PRICE_PER_DAY_INR = 9;
-  const PRICE_PER_DAY_PAISE = PRICE_PER_DAY_INR * 100;
-  const PREMIUM_PLANS = [
-    { id: 'day-1', label: '1 Day Trial Pass', days: 1, amountInr: 9, tag: 'Flexible' },
-    { id: 'day-7', label: '7 Days Sprint', days: 7, amountInr: 63, tag: 'Weekly' },
-    { id: 'day-30', label: '30 Days Pro Pass', days: 30, amountInr: 270, tag: 'Popular' },
-    { id: 'day-90', label: '90 Days Semester Pass', days: 90, amountInr: 810, tag: 'Best Focus' },
+  const PRICE_PER_ROUND_PER_DAY_INR = 9;
+  const UPI_ID = '9052257955-2@ibl';
+  const UPI_PAYEE_NAME = 'SHAIK MAHMAD SHARIF';
+  const EXAM_ROUNDS = [
+    { round: 1 as const, label: 'Round 1 · Beginner', mcqs: 20, pricePerDayInr: PRICE_PER_ROUND_PER_DAY_INR },
+    { round: 2 as const, label: 'Round 2 · Intermediate', mcqs: 25, pricePerDayInr: PRICE_PER_ROUND_PER_DAY_INR },
+    { round: 3 as const, label: 'Round 3 · Advanced', mcqs: 50, pricePerDayInr: PRICE_PER_ROUND_PER_DAY_INR },
   ];
 
-  const activateOrExtendPremium = (order: StoredPaymentOrder, razorpayPaymentId: string) => {
-    const store = getStore();
-    // Idempotency guard: prevent replaying the same payment ID twice
-    if (order.status === 'verified') return store.premiumMembers[order.userId] || null;
-    const duplicate = store.payments.some(
-      (p) => p.id !== order.id && p.razorpayPaymentId === razorpayPaymentId && p.status === 'verified'
-    );
-    if (duplicate) return null;
-
-    const nowMs = Date.now();
-    const existing = store.premiumMembers[order.userId];
-    const baseMs =
-      existing && new Date(existing.expiresAt).getTime() > nowMs
-        ? new Date(existing.expiresAt).getTime()
-        : nowMs;
-    const nextExpiresAt = new Date(baseMs + order.days * 24 * 60 * 60 * 1000).toISOString();
-
-    order.status = 'verified';
-    order.razorpayPaymentId = razorpayPaymentId;
-    order.verifiedAt = new Date(nowMs).toISOString();
-
-    const membership = {
-      userId: order.userId,
-      userEmail: order.userEmail || existing?.userEmail || '',
-      userName: order.userName || existing?.userName || 'Student',
-      isPremium: true,
-      expiresAt: nextExpiresAt,
-      totalDaysPurchased: (existing?.totalDaysPurchased || 0) + order.days,
-      lastPaymentId: razorpayPaymentId,
-      updatedAt: new Date(nowMs).toISOString(),
-    };
-    store.premiumMembers[order.userId] = membership;
-    persistStore();
-    return membership;
-  };
-
   app.get('/api/payments/config', (_req: Request, res: Response) => {
-    const keyId = process.env.RAZORPAY_KEY_ID || '';
-    const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
-    const configured = Boolean(keyId && keySecret);
     return res.json({
-      configured,
+      paymentMethod: 'upi_only',
       currency: 'INR',
-      pricePerDayInr: PRICE_PER_DAY_INR,
-      plans: PREMIUM_PLANS,
-      // Publishable key ID only — NEVER expose RAZORPAY_KEY_SECRET or RAZORPAY_WEBHOOK_SECRET!
-      keyId: configured ? keyId : null,
+      pricePerRoundPerDayInr: PRICE_PER_ROUND_PER_DAY_INR,
+      rounds: EXAM_ROUNDS,
+      upiId: UPI_ID,
+      payeeName: UPI_PAYEE_NAME,
       merchantName: 'DEVLEARN by SharifShaik',
       supportContact: '9052257955',
       supportEmail: 'sharifshaik2409@gmail.com',
+      examCountdownSeconds: 77,
     });
   });
 
   app.get('/api/payments/status', async (req: Request, res: Response) => {
     const authUser = await resolveAuth(req);
     const stu = getSafeStudentId(req, authUser);
-    if (!stu) return res.json({ isPremium: false, expiresAt: null, daysRemaining: 0, payments: [] });
+    if (!stu) {
+      return res.json({ isPremium: false, expiresAt: null, daysRemaining: 0, submissions: [] });
+    }
 
     const store = getStore();
     const member = store.premiumMembers[stu.userId];
@@ -1243,18 +1209,19 @@ export function registerDevlearnRoutes(
     const active = Boolean(member && expMs > now);
     const daysRemaining = active ? Math.ceil((expMs - now) / (24 * 60 * 60 * 1000)) : 0;
 
-    const myPayments = store.payments
-      .filter((p) => p.userId === stu.userId)
+    const mySubmissions = store.upiSubmissions
+      .filter((u) => u.userId === stu.userId)
       .slice(0, 20)
-      .map((p) => ({
-        id: p.id,
-        razorpayOrderId: p.razorpayOrderId,
-        razorpayPaymentId: p.razorpayPaymentId || null,
-        days: p.days,
-        amountInr: p.amountInr,
-        status: p.status,
-        createdAt: p.createdAt,
-        verifiedAt: p.verifiedAt || null,
+      .map((u) => ({
+        id: u.id,
+        referenceId: u.referenceId,
+        referenceType: u.referenceType,
+        rounds: u.rounds || [1],
+        days: u.days,
+        amountInr: u.amountInr,
+        status: u.status,
+        submittedAt: u.submittedAt,
+        reviewedAt: u.reviewedAt || null,
       }));
 
     return res.json({
@@ -1262,185 +1229,9 @@ export function registerDevlearnRoutes(
       expiresAt: active ? member!.expiresAt : null,
       daysRemaining,
       totalDaysPurchased: member?.totalDaysPurchased || 0,
-      payments: myPayments,
+      submissions: mySubmissions,
     });
   });
-
-  app.post('/api/payments/razorpay/order', async (req: Request, res: Response) => {
-    const authUser = await resolveAuth(req);
-    const stu = getSafeStudentId(req, authUser);
-    if (!stu) return res.status(401).json({ error: 'Student identity required to start checkout.' });
-
-    const keyId = process.env.RAZORPAY_KEY_ID || '';
-    const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
-    if (!keyId || !keySecret) {
-      return res.status(503).json({
-        error:
-          'Razorpay live payment keys are not configured on the server yet. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Settings > Secrets to enable approved payments.',
-      });
-    }
-
-    const parsed = z.object({ days: z.number().int().min(1).max(365) }).safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: 'Choose between 1 and 365 days.' });
-    }
-
-    // Amount is ALWAYS computed server-side at ₹9/day (900 paise/day) — never trusted from client
-    const days = parsed.data.days;
-    const amountInr = days * PRICE_PER_DAY_INR;
-    const amountPaise = days * PRICE_PER_DAY_PAISE;
-    const receipt = `dl_${Date.now()}_${crypto.randomInt(1000, 9999)}`;
-
-    try {
-      const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
-      const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
-        method: 'POST',
-        headers: {
-          Authorization: `Basic ${authHeader}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          amount: amountPaise,
-          currency: 'INR',
-          receipt,
-          notes: {
-            userId: stu.userId,
-            days: String(days),
-            plan: `DEVLEARN Premium (${days} days @ INR ${PRICE_PER_DAY_INR}/day)`,
-          },
-        }),
-      });
-      const rzpData = (await rzpRes.json()) as { id?: string; amount?: number; currency?: string; error?: { description?: string } };
-      if (!rzpRes.ok || !rzpData.id) {
-        return res.status(502).json({
-          error: rzpData.error?.description || 'Unable to create Razorpay order right now.',
-        });
-      }
-
-      const orderRecord: StoredPaymentOrder = {
-        id: `pay-${Date.now()}-${crypto.randomInt(100, 999)}`,
-        razorpayOrderId: rzpData.id,
-        userId: stu.userId,
-        userEmail: stu.email,
-        userName: stu.displayName,
-        days,
-        amountInr,
-        amountPaise,
-        currency: 'INR',
-        status: 'created',
-        createdAt: new Date().toISOString(),
-      };
-      getStore().payments.unshift(orderRecord);
-      persistStore();
-
-      return res.json({
-        orderId: rzpData.id,
-        amountPaise,
-        amountInr,
-        currency: 'INR',
-        days,
-        keyId,
-        prefillName: stu.displayName,
-        prefillEmail: stu.email,
-      });
-    } catch {
-      return res.status(502).json({ error: 'Network error connecting to Razorpay.' });
-    }
-  });
-
-  app.post('/api/payments/razorpay/verify', async (req: Request, res: Response) => {
-    const authUser = await resolveAuth(req);
-    const stu = getSafeStudentId(req, authUser);
-    if (!stu) return res.status(401).json({ error: 'Student identity required.' });
-
-    const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
-    if (!keySecret) {
-      return res.status(503).json({ error: 'Razorpay verification secret is not configured on the server.' });
-    }
-
-    const parsed = z.object({
-      razorpay_order_id: z.string().min(4).max(100),
-      razorpay_payment_id: z.string().min(4).max(100),
-      razorpay_signature: z.string().min(16).max(256),
-    }).safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: 'Invalid payment verification payload.' });
-    }
-
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = parsed.data;
-    const expectedSig = crypto
-      .createHmac('sha256', keySecret)
-      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-      .digest('hex');
-
-    const a = Buffer.from(razorpay_signature, 'utf8');
-    const b = Buffer.from(expectedSig, 'utf8');
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-      return res.status(400).json({ error: 'Payment signature verification failed. Potential tampering blocked.' });
-    }
-
-    const store = getStore();
-    const order = store.payments.find((p) => p.razorpayOrderId === razorpay_order_id);
-    if (!order || order.userId !== stu.userId) {
-      return res.status(404).json({ error: 'Matching order not found for this account.' });
-    }
-
-    const membership = activateOrExtendPremium(order, razorpay_payment_id);
-    if (!membership) {
-      return res.status(409).json({ error: 'Payment ID was already verified and cannot be reused.' });
-    }
-
-    return res.json({
-      verified: true,
-      isPremium: true,
-      expiresAt: membership.expiresAt,
-      daysAdded: order.days,
-      paymentId: razorpay_payment_id,
-    });
-  });
-
-  app.post('/api/payments/razorpay/webhook', (req: Request, res: Response) => {
-    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || '';
-    if (!webhookSecret) return res.status(503).json({ error: 'Webhook secret not configured.' });
-
-    const sig = String(req.headers['x-razorpay-signature'] || '');
-    const rawBody = (req as Request & { rawBody?: Buffer }).rawBody;
-    if (!sig || !rawBody) return res.status(400).json({ error: 'Missing webhook signature or payload.' });
-
-    const expected = crypto.createHmac('sha256', webhookSecret).update(rawBody).digest('hex');
-    const a = Buffer.from(sig, 'utf8');
-    const b = Buffer.from(expected, 'utf8');
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-      return res.status(400).json({ error: 'Invalid webhook signature.' });
-    }
-
-    try {
-      const event = req.body as {
-        event?: string;
-        payload?: { payment?: { entity?: { id?: string; order_id?: string; status?: string } } };
-      };
-      if (event.event === 'payment.captured' || event.event === 'order.paid') {
-        const entity = event.payload?.payment?.entity;
-        if (entity?.order_id && entity?.id) {
-          const order = getStore().payments.find((p) => p.razorpayOrderId === entity.order_id);
-          if (order && order.status !== 'verified') {
-            activateOrExtendPremium(order, entity.id);
-          }
-        }
-      }
-      return res.json({ received: true });
-    } catch {
-      return res.status(400).json({ error: 'Invalid webhook event body.' });
-    }
-  });
-
-  // =========================================================================
-  // 8. DIRECT UPI QR PAYMENT VERIFICATION (9052257955-2@ibl)
-  //    Validates 12-digit UTR or 23-char mixed alphanumeric Transaction ID,
-  //    blocks duplicates/fake patterns, queues for SharifShaik Admin bank audit.
-  // =========================================================================
-  const UPI_ID = '9052257955-2@ibl';
-  const UPI_PAYEE_NAME = 'SHAIK MAHMAD SHARIF';
 
   function validateUpiReferenceId(raw: string): { ok: true; clean: string; type: 'utr_12' | 'txn_23' } | { ok: false; error: string } {
     const clean = raw.replace(/\s+/g, '').toUpperCase();
@@ -1498,17 +1289,18 @@ export function registerDevlearnRoutes(
   app.get('/api/payments/upi/mine', async (req: Request, res: Response) => {
     const authUser = await resolveAuth(req);
     const stu = getSafeStudentId(req, authUser);
-    if (!stu) return res.json({ submissions: [] });
+    if (!stu) return res.json({ submissions: [], upiId: UPI_ID, payeeName: UPI_PAYEE_NAME });
     const list = getStore().upiSubmissions.filter((u) => u.userId === stu.userId).slice(0, 20);
     return res.json({ submissions: list, upiId: UPI_ID, payeeName: UPI_PAYEE_NAME });
   });
 
   app.post('/api/payments/upi/submit', async (req: Request, res: Response) => {
     const authUser = await resolveAuth(req);
-    const stu = getSafeStudentId(req, authUser);
-    if (!stu) {
-      return res.status(401).json({ error: 'Please sign in first to submit and store your payment verification.' });
-    }
+    const stu = getSafeStudentId(req, authUser) || {
+      userId: `stu_guest_${crypto.randomBytes(6).toString('hex')}`,
+      email: '',
+      displayName: 'Guest Student',
+    };
 
     const activeSusp = getActiveSuspension(stu.userId);
     if (activeSusp) {
@@ -1520,11 +1312,14 @@ export function registerDevlearnRoutes(
 
     const parsed = z.object({
       referenceId: z.string().min(1).max(60),
-      days: z.number().int().min(1).max(365).default(1),
+      days: z.number().int().min(1).max(30).default(1),
+      rounds: z.array(z.union([z.literal(1), z.literal(2), z.literal(3)])).min(1).max(3).default([1]),
       confirmedGenuine: z.literal(true),
+      payerName: z.string().max(100).optional(),
+      payerEmail: z.string().max(160).optional(),
     }).safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Please confirm you are genuine and enter a valid payment reference ID.' });
+      return res.status(400).json({ error: 'Please confirm you are genuine, select Round 1/2/3, and enter a valid payment reference ID.' });
     }
 
     const check = validateUpiReferenceId(parsed.data.referenceId);
@@ -1541,16 +1336,22 @@ export function registerDevlearnRoutes(
       });
     }
 
+    const uniqueRounds = Array.from(new Set(parsed.data.rounds)).sort((a, b) => a - b) as Array<1 | 2 | 3>;
     const days = parsed.data.days;
-    const amountInr = days * PRICE_PER_DAY_INR;
+    // Server-side calculation: strictly ₹9 per round per day for Round 1, Round 2, and Round 3 exams only
+    const amountInr = uniqueRounds.length * days * PRICE_PER_ROUND_PER_DAY_INR;
     const submission: StoredUpiSubmission = {
       id: `upi-${Date.now()}-${crypto.randomInt(100, 999)}`,
       userId: stu.userId,
-      userEmail: stu.email,
-      userName: stu.displayName,
+      userEmail: stu.email || (parsed.data.payerEmail || '').trim().slice(0, 160),
+      userName:
+        stu.displayName !== 'Student' && stu.displayName !== 'Guest Student'
+          ? stu.displayName
+          : (parsed.data.payerName || '').trim().slice(0, 100) || stu.displayName,
       referenceId: check.clean,
       referenceType: check.type,
       upiId: UPI_ID,
+      rounds: uniqueRounds,
       days,
       amountInr,
       status: 'pending_review',
@@ -1559,20 +1360,24 @@ export function registerDevlearnRoutes(
     store.upiSubmissions.unshift(submission);
     persistStore();
 
-    // Sign a short-lived exam launch pass (15 min) so the student can proceed to the 1:15 countdown + fullscreen gate
-    // Note: Permanent Premium membership is granted ONLY after Razorpay HMAC verification OR SharifShaik Admin approval!
+    // Sign a short-lived exam launch pass (15 min) so the student can proceed to the 01:17 countdown + fullscreen gate
+    // Note: Permanent approval is granted ONLY after SharifShaik Admin bank verification!
     const launchPayload = Buffer.from(
-      JSON.stringify({ uid: stu.userId, subId: submission.id, exp: Date.now() + 15 * 60 * 1000 })
+      JSON.stringify({ uid: stu.userId, subId: submission.id, rounds: uniqueRounds, exp: Date.now() + 15 * 60 * 1000 })
     ).toString('base64url');
     const launchSig = crypto.createHmac('sha256', TOKEN_SECRET).update(launchPayload).digest('base64url');
 
+    const roundText = uniqueRounds.map((r) => `Round ${r}`).join(', ');
     return res.json({
       verified: true,
       status: 'pending_review',
       referenceType: check.type,
+      rounds: uniqueRounds,
+      days,
+      amountInr,
       submission,
       examLaunchPass: `${launchPayload}.${launchSig}`,
-      message: `Successfully received (${check.type === 'utr_12' ? '12-digit UPI Reference ID' : '23-character Transaction ID'} passed backend checks). Final bank settlement will be confirmed by SharifShaik — fraudulent submissions result in account suspension.`,
+      message: `Successfully received for ${roundText} (₹${amountInr} · ${days} day${days > 1 ? 's' : ''}). Your ${check.type === 'utr_12' ? '12-digit UPI Reference ID' : '23-character Transaction ID'} passed backend format checks. Final bank settlement will be confirmed by SharifShaik — fraudulent submissions result in account suspension.`,
     });
   });
 

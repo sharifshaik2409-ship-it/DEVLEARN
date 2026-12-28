@@ -113,7 +113,7 @@ app.use((_req, res, next) => {
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   res.setHeader(
     'Permissions-Policy',
-    'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.razorpay.com")'
+    'camera=(), microphone=(), geolocation=(), payment=()'
   );
   next();
 });
@@ -167,7 +167,6 @@ app.get('/api/health', (_req: Request, res: Response) => {
         (process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL) &&
           (process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
       ),
-      razorpayConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
     },
     quota: {
       youtubeUnitsUsed: ytQuotaUnitsUsed,
@@ -692,6 +691,12 @@ registerDevlearnRoutes(app, {
       aiRequestsToday,
     };
   },
+});
+
+// Google Search Console HTML verification file
+app.get('/google333e228647f6b5df.html', (_req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  return res.status(200).send('google-site-verification: google333e228647f6b5df.html');
 });
 
 // Mount Vite in dev or static dist in production

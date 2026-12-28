@@ -17,8 +17,10 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { devlearnFetch } from '../lib/studentClient';
+import { loadAutofillData, saveAutofillData } from '../lib/cookiePrefs';
 import { CertificateModal, type CertificateRecord } from '../components/CertificateModal';
 import { ExamLaunchGate } from '../components/ExamLaunchGate';
+import { UpiPaymentSection } from '../components/UpiPaymentSection';
 
 interface ExamCourseSummary {
   id: string;
@@ -115,22 +117,34 @@ export function AssessmentCenterPage() {
   const [serverOffsetMs, setServerOffsetMs] = useState(0);
   const [, setTick] = useState(0);
 
-  // Pre-exam briefing & 01:15 fullscreen launch gate state
+  // Pre-exam briefing, warning-first UPI payment gate (₹9/round/day), & 01:17 fullscreen launch gate state
   const [briefing, setBriefing] = useState<{ course: ExamCourseSummary; round: 1 | 2 | 3 } | null>(null);
+  const [paymentGate, setPaymentGate] = useState<{ course: ExamCourseSummary; round: 1 | 2 | 3 } | null>(null);
   const [launchGate, setLaunchGate] = useState<{ course: ExamCourseSummary; round: 1 | 2 | 3 } | null>(null);
   const [confirmed, setConfirmed] = useState(false);
 
-  // Detect UPI payment launch query param (?launch=1&ref=...) from hash or search
-  const upiLaunchRef = useMemo(() => {
+  // Detect UPI payment launch query param (?launch=1&ref=...&rounds=1,2) from hash or search
+  const upiLaunchInfo = useMemo(() => {
     if (typeof window === 'undefined') return null;
     const rawHash = window.location.hash || '';
     const hashQuery = rawHash.includes('?') ? rawHash.slice(rawHash.indexOf('?') + 1) : '';
     const params = new URLSearchParams(hashQuery || window.location.search);
     if (params.get('launch') === '1') {
-      return params.get('ref') || 'Submitted';
+      const roundParam = (params.get('rounds') || '1')
+        .split(',')
+        .map((n) => Number(n.trim()))
+        .filter((n): n is 1 | 2 | 3 => n === 1 || n === 2 || n === 3);
+      return {
+        ref: params.get('ref') || 'Submitted',
+        rounds: roundParam.length > 0 ? roundParam : ([1] as Array<1 | 2 | 3>),
+      };
     }
     return null;
   }, []);
+  const upiLaunchRef = upiLaunchInfo?.ref || null;
+  const [verifiedRounds, setVerifiedRounds] = useState<Array<1 | 2 | 3>>(
+    () => upiLaunchInfo?.rounds || []
+  );
 
   // Active exam state (NO countdown timer!)
   const [attempt, setAttempt] = useState<ActiveAttempt | null>(null);
@@ -364,6 +378,7 @@ export function AssessmentCenterPage() {
       showToast('Please enter your full name for the certificate.', 'error');
       return;
     }
+    saveAutofillData({ fullName: trimmed });
     const token = await getIdToken();
     const res = await devlearnFetch('/api/certificates/issue', {
       method: 'POST',
@@ -652,23 +667,23 @@ export function AssessmentCenterPage() {
         </div>
       </section>
 
-      {/* Sign-In-First Banner */}
+      {/* Optional Gmail Sign-In Notice */}
       {!user && (
-        <section className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <section className="rounded-2xl border border-cyan-400/35 bg-cyan-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <p className="text-sm font-bold text-amber-200 flex items-center gap-2">
-              <Lock className="w-4 h-4" /> Sign in first to save your exam attempts, payment references &amp; certificates
+            <p className="text-sm font-bold text-cyan-200 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4" /> Sign up is optional — continue as guest or sync with Gmail
             </p>
-            <p className="text-xs text-amber-100/80">
-              Your scores, round locks, UPI verification records, and verified PDF certificates are linked to your account.
+            <p className="text-xs text-cyan-100/80">
+              You can take exams and submit your ₹9/round/day UPI reference without signing in. Sign in with Gmail only if you want cross-device sync.
             </p>
           </div>
           <button
             type="button"
             onClick={() => navigate('/login')}
-            className="shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 cursor-pointer"
+            className="shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 cursor-pointer"
           >
-            Sign In / Create Account
+            Optional: Sign in with Gmail
           </button>
         </section>
       )}
@@ -678,10 +693,10 @@ export function AssessmentCenterPage() {
         <section className="rounded-2xl border border-emerald-400/45 bg-emerald-500/15 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
             <p className="text-sm font-bold text-emerald-200 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4" /> Payment reference received ({upiLaunchRef}) — pending final admin review
+              <CheckCircle2 className="w-4 h-4" /> Payment reference received ({upiLaunchRef}) — unlocked for {verifiedRounds.map((r) => `Round ${r}`).join(', ')}
             </p>
             <p className="text-xs text-emerald-100/85">
-              Select any course round below to open the <strong>01:15</strong> circular countdown and grant <strong>Fullscreen Permission</strong> to start your exam.
+              Click <strong>Start</strong> on your unlocked round below to launch the <strong>01:17</strong> circular countdown and grant <strong>Fullscreen Permission</strong>.
             </p>
           </div>
         </section>
@@ -720,7 +735,7 @@ export function AssessmentCenterPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setCertNameInput(profile?.displayName || user?.displayName || '');
+                    setCertNameInput(profile?.displayName || user?.displayName || loadAutofillData().fullName || '');
                     setCertPrompt({
                       courseId: lastResult.result.courseId,
                       courseName: lastResult.courseName,
@@ -736,7 +751,7 @@ export function AssessmentCenterPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setCertNameInput(profile?.displayName || user?.displayName || '');
+                    setCertNameInput(profile?.displayName || user?.displayName || loadAutofillData().fullName || '');
                     setCertPrompt({ courseId: lastResult.result.courseId, courseName: lastResult.courseName, type: 'full' });
                   }}
                   className="px-4 py-2 rounded-xl text-xs font-bold text-white explore-cta cursor-pointer"
@@ -881,7 +896,7 @@ export function AssessmentCenterPage() {
                             <button
                               type="button"
                               onClick={() => {
-                                setCertNameInput(profile?.displayName || user?.displayName || '');
+                                setCertNameInput(profile?.displayName || user?.displayName || loadAutofillData().fullName || '');
                                 setCertPrompt({ courseId: course.id, courseName: course.name, type: `round_${r}` as 'round_1' | 'round_2' | 'round_3' });
                               }}
                               className="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold cursor-pointer"
@@ -923,7 +938,7 @@ export function AssessmentCenterPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      setCertNameInput(profile?.displayName || user?.displayName || '');
+                      setCertNameInput(profile?.displayName || user?.displayName || loadAutofillData().fullName || '');
                       setCertPrompt({ courseId: course.id, courseName: course.name, type: 'full' });
                     }}
                     className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 cursor-pointer"
@@ -966,18 +981,58 @@ export function AssessmentCenterPage() {
                   const target = { course: briefing.course, round: briefing.round };
                   setBriefing(null);
                   setConfirmed(false);
-                  setLaunchGate(target);
+                  if (verifiedRounds.includes(target.round)) {
+                    setLaunchGate(target);
+                  } else {
+                    setPaymentGate(target);
+                  }
                 }}
                 className="px-5 py-2 rounded-xl text-xs font-bold text-white explore-cta disabled:opacity-40 cursor-pointer"
               >
-                Continue to 01:15 Check-In
+                {verifiedRounds.includes(briefing.round)
+                  ? 'Start 01:17 Countdown'
+                  : 'Continue to ₹9 UPI Check'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* 01:15 Circular Countdown + Fullscreen Permission Launch Gate */}
+      {/* Warning-First Direct UPI Payment Gate (₹9 per round per day — Rounds 1, 2 & 3 only) */}
+      {paymentGate && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div className="max-w-3xl w-full my-auto space-y-3">
+            <div className="flex items-center justify-between px-1">
+              <h3 className="font-display text-lg font-bold text-white">
+                {paymentGate.course.name} — Round {paymentGate.round} Exam Fee (₹9/day)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPaymentGate(null)}
+                className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+            <UpiPaymentSection
+              initialRounds={[paymentGate.round]}
+              initialDays={1}
+              lockRounds
+              onCancel={() => setPaymentGate(null)}
+              onVerifiedLaunch={(res) => {
+                const target = paymentGate;
+                setVerifiedRounds((prev) => Array.from(new Set([...prev, ...res.rounds])) as Array<1 | 2 | 3>);
+                setPaymentGate(null);
+                if (target) {
+                  setLaunchGate(target);
+                }
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 01:17 Circular Countdown + Fullscreen Permission Launch Gate */}
       {launchGate && (
         <ExamLaunchGate
           title={`${launchGate.course.name} — Round ${launchGate.round}`}

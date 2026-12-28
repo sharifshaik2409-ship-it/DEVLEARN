@@ -5,7 +5,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { WelcomeCeremony } from './components/WelcomeCeremony';
 import { SecurityShield } from './components/SecurityShield';
-import { WinterBuddiesOverlay } from './components/WinterBuddiesOverlay';
+import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { devlearnFetch } from './lib/studentClient';
 import { HomePage } from './pages/HomePage';
 import { CareerDetailsPage, CareersPage } from './pages/CareersPage';
@@ -151,10 +151,10 @@ export default function App() {
       <ErrorBoundary>
         <AppProvider>
           <SecurityShield />
-          <WinterBuddiesOverlay />
           <Layout>
             <AppRouter />
           </Layout>
+          <CookieConsentBanner />
           <AnimatePresence>
             {showIntro && <WelcomeCeremony forceOpen={forcedReplay} onComplete={finishIntro} />}
           </AnimatePresence>

@@ -20,6 +20,7 @@ import { useApp } from '../context/AppContext';
 import { RESUME_SAMPLES } from '../data/interviewsAndResumes';
 import { evaluateAtsReadability } from '../lib/atsScore';
 import { exportResumeToDocx } from '../lib/exportDocx';
+import { loadAutofillData, saveAutofillData } from '../lib/cookiePrefs';
 import type { ExperienceLevel, ResumeData, ResumeTemplateId } from '../types';
 
 interface TemplateStageMeta {
@@ -612,6 +613,7 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
   const shouldHighlightAts = params.get('check') === 'ats';
 
   const [resume, setResume] = useState<ResumeData>(() => {
+    const saved = loadAutofillData();
     const sample = RESUME_SAMPLES.find((s) => s.id === initialSampleId);
     if (sample) {
       return {
@@ -621,12 +623,12 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
         experienceLevel: sample.experienceLevel,
         templateId: sample.templateId,
         headline: sample.headline,
-        fullName: profile?.displayName || '',
-        email: profile?.email || '',
-        phone: '+91 98XXX XXXXX',
-        location: 'Hyderabad, India',
-        linkedin: 'linkedin.com/in/your-profile',
-        github: 'github.com/your-username',
+        fullName: profile?.displayName || saved.fullName || '',
+        email: profile?.email || saved.email || '',
+        phone: saved.phone || '+91 98XXX XXXXX',
+        location: saved.location || 'Hyderabad, India',
+        linkedin: saved.linkedin || 'linkedin.com/in/your-profile',
+        github: saved.github || 'github.com/your-username',
         summary: sample.summary,
         objective: `Seeking a ${sample.roleCategory} opportunity to apply hands-on projects, clean engineering habits, and continuous learning.`,
         skills: sample.skills,
@@ -665,8 +667,12 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
     }
     return {
       ...emptyResume(),
-      fullName: profile?.displayName || '',
-      email: profile?.email || '',
+      fullName: profile?.displayName || saved.fullName || '',
+      email: profile?.email || saved.email || '',
+      phone: saved.phone || '',
+      location: saved.location || '',
+      linkedin: saved.linkedin || '',
+      github: saved.github || '',
     };
   });
 
@@ -740,6 +746,14 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
   };
 
   const handleSave = async () => {
+    saveAutofillData({
+      fullName: resume.fullName,
+      email: resume.email,
+      phone: resume.phone,
+      location: resume.location,
+      linkedin: resume.linkedin,
+      github: resume.github,
+    });
     const id = await saveResume(resume);
     if (id && !resume.id) setResume((prev) => ({ ...prev, id }));
   };

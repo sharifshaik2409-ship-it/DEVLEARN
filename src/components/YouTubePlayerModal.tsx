@@ -1,11 +1,41 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, ExternalLink, Loader2, X } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  ListVideo,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  RotateCcw,
+  RotateCw,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 
 interface YTPlayerInstance {
   destroy: () => void;
   stopVideo: () => void;
   playVideo: () => void;
   pauseVideo: () => void;
+  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  getCurrentTime: () => number;
+  getDuration: () => number;
+  getVolume: () => number;
+  setVolume: (volume: number) => void;
+  isMuted: () => boolean;
+  mute: () => void;
+  unMute: () => void;
+  getPlaybackRate: () => number;
+  setPlaybackRate: (suggestedRate: number) => void;
+  getAvailablePlaybackRates: () => number[];
+  getAvailableQualityLevels?: () => string[];
+  getPlaybackQuality?: () => string;
+  setPlaybackQuality?: (suggestedQuality: string) => void;
+  getPlayerState: () => number;
 }
 
 interface YTPlayerEvent {
@@ -118,11 +148,34 @@ type PlayerStatus = 'loading' | 'ready' | 'playing' | 'paused' | 'buffering' | '
 
 const ERROR_MESSAGES: Record<number, string> = {
   2: 'This video ID is invalid or malformed.',
-  5: 'This video cannot be played in the embedded HTML5 player.',
-  100: 'This video was removed or marked private on YouTube.',
-  101: 'The video owner disabled embedded playback outside YouTube.',
-  150: 'The video owner disabled embedded playback outside YouTube.',
+  5: 'This video cannot be played inside the embedded player.',
+  100: 'This video is unavailable or has been removed.',
+  101: 'This video cannot be embedded inside DEVLEARN. Please skip to another course video below.',
+  150: 'This video cannot be embedded inside DEVLEARN. Please skip to another course video below.',
 };
+
+const QUALITY_LABELS: Record<string, string> = {
+  auto: 'Auto',
+  tiny: '144p',
+  small: '240p',
+  medium: '360p',
+  large: '480p',
+  hd720: '720p HD',
+  hd1080: '1080p HD',
+  highres: '1440p+',
+};
+
+const DEFAULT_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+function formatTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '0:00';
+  const total = Math.floor(seconds);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
 
 export interface PlayableVideo {
   videoId: string;
@@ -130,10 +183,14 @@ export interface PlayableVideo {
   channelTitle: string;
   language?: string;
   videoUrl: string;
+  thumbnailUrl?: string;
+  duration?: string;
 }
 
 interface YouTubePlayerModalProps {
   video: PlayableVideo | null;
+  playlist?: PlayableVideo[];
+  onSelectVideo?: (video: PlayableVideo) => void;
   onClose: () => void;
   isCompleted?: boolean;
   onToggleComplete?: () => void;
@@ -142,32 +199,208 @@ interface YouTubePlayerModalProps {
 
 export function YouTubePlayerModal({
   video,
+  playlist,
+  onSelectVideo,
   onClose,
   isCompleted,
   onToggleComplete,
   onVideoEnded,
 }: YouTubePlayerModalProps) {
+  const modalBoxRef = useRef<HTMLDivElement | null>(null);
+  const playerContainerRef = useRef<HTMLDivElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YTPlayerInstance | null>(null);
   const onVideoEndedRef = useRef(onVideoEnded);
+  const isSeekingRef = useRef(false);
+
   const [status, setStatus] = useState<PlayerStatus>('loading');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(100);
+  const [isMuted, setIsMuted] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [availableSpeeds, setAvailableSpeeds] = useState<number[]>(DEFAULT_SPEEDS);
+  const [quality, setQuality] = useState('auto');
+  const [availableQualities, setAvailableQualities] = useState<string[]>([]);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showPlaylist, setShowPlaylist] = useState(false);
+
+  const resolvedVideoId = video ? extractYouTubeVideoId(video.videoId, video.videoUrl) : null;
+  const effectivePlaylist = playlist && playlist.length > 0 ? playlist : [];
+  const currentIndex = video
+    ? effectivePlaylist.findIndex((item) => item.videoId === video.videoId)
+    : -1;
+  const canPrev = Boolean(onSelectVideo && currentIndex > 0);
+  const canNext = Boolean(onSelectVideo && currentIndex >= 0 && currentIndex < effectivePlaylist.length - 1);
 
   useEffect(() => {
     onVideoEndedRef.current = onVideoEnded;
   }, [onVideoEnded]);
 
   useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const togglePlayPause = useCallback(() => {
+    const p = playerRef.current;
+    if (!p || status === 'loading' || status === 'error') return;
+    try {
+      if (status === 'playing' || status === 'buffering') {
+        p.pauseVideo();
+      } else {
+        p.playVideo();
+      }
+    } catch {
+      // ignore player state race
+    }
+  }, [status]);
+
+  const skipBy = useCallback((deltaSeconds: number) => {
+    const p = playerRef.current;
+    if (!p) return;
+    try {
+      const now = Number(p.getCurrentTime?.() || 0);
+      const total = Number(p.getDuration?.() || duration || 0);
+      const target = Math.max(0, total > 0 ? Math.min(total, now + deltaSeconds) : now + deltaSeconds);
+      p.seekTo(target, true);
+      setCurrentTime(target);
+    } catch {
+      // ignore
+    }
+  }, [duration]);
+
+  const handleSeek = (value: number) => {
+    setCurrentTime(value);
+    const p = playerRef.current;
+    if (!p) return;
+    try {
+      p.seekTo(value, true);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleVolumeChange = (nextVol: number) => {
+    const clamped = Math.max(0, Math.min(100, nextVol));
+    setVolume(clamped);
+    const p = playerRef.current;
+    if (!p) return;
+    try {
+      p.setVolume(clamped);
+      if (clamped === 0) {
+        p.mute();
+        setIsMuted(true);
+      } else if (isMuted) {
+        p.unMute();
+        setIsMuted(false);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const toggleMute = useCallback(() => {
+    const p = playerRef.current;
+    if (!p) return;
+    try {
+      if (isMuted) {
+        p.unMute();
+        setIsMuted(false);
+        if (volume === 0) {
+          p.setVolume(60);
+          setVolume(60);
+        }
+      } else {
+        p.mute();
+        setIsMuted(true);
+      }
+    } catch {
+      // ignore
+    }
+  }, [isMuted, volume]);
+
+  const handleSpeedChange = (nextRate: number) => {
+    setSpeed(nextRate);
+    const p = playerRef.current;
+    if (!p) return;
+    try {
+      p.setPlaybackRate(nextRate);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleQualityChange = (nextQ: string) => {
+    setQuality(nextQ);
+    const p = playerRef.current;
+    if (!p || !p.setPlaybackQuality) return;
+    try {
+      p.setPlaybackQuality(nextQ);
+    } catch {
+      // ignore
+    }
+  };
+
+  const toggleFullscreen = useCallback(async () => {
+    const target = playerContainerRef.current || modalBoxRef.current;
+    if (!target) return;
+    try {
+      if (!document.fullscreenElement) {
+        await target.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // ignore if browser blocks fullscreen
+    }
+  }, []);
+
+  const selectPrevVideo = useCallback(() => {
+    if (canPrev && onSelectVideo) onSelectVideo(effectivePlaylist[currentIndex - 1]);
+  }, [canPrev, onSelectVideo, effectivePlaylist, currentIndex]);
+
+  const selectNextVideo = useCallback(() => {
+    if (canNext && onSelectVideo) onSelectVideo(effectivePlaylist[currentIndex + 1]);
+  }, [canNext, onSelectVideo, effectivePlaylist, currentIndex]);
+
+  // Keyboard shortcuts strictly inside the DEVLEARN player
+  useEffect(() => {
     if (!video) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+        if (e.key === 'Escape') onClose();
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (document.fullscreenElement) return;
+        onClose();
+      } else if (e.key === ' ' || e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        togglePlayPause();
+      } else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        skipBy(-10);
+      } else if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        skipBy(10);
+      } else if (e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        toggleMute();
+      } else if (e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        void toggleFullscreen();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [video, onClose]);
+  }, [video, onClose, togglePlayPause, skipBy, toggleMute, toggleFullscreen]);
 
-  const resolvedVideoId = video ? extractYouTubeVideoId(video.videoId, video.videoUrl) : null;
-
+  // Initialize YouTube IFrame API player locked to website controls
   useEffect(() => {
     if (!video || !hostRef.current) return;
     if (!resolvedVideoId) {
@@ -179,6 +412,10 @@ export function YouTubePlayerModal({
     let cancelled = false;
     setStatus('loading');
     setErrorMessage(null);
+    setCurrentTime(0);
+    setDuration(0);
+    setQuality('auto');
+    setAvailableQualities([]);
 
     const host = hostRef.current;
     host.innerHTML = '';
@@ -197,17 +434,45 @@ export function YouTubePlayerModal({
             playsinline: 1,
             rel: 0,
             modestbranding: 1,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            iv_load_policy: 3,
             autoplay: 1,
+            enablejsapi: 1,
             origin: window.location.origin,
           },
           events: {
             onReady: (event) => {
               if (cancelled) return;
               setStatus('ready');
-              event.target.playVideo();
+              try {
+                const dur = Number(event.target.getDuration?.() || 0);
+                if (dur > 0) setDuration(dur);
+                const rates = event.target.getAvailablePlaybackRates?.();
+                if (Array.isArray(rates) && rates.length > 0) setAvailableSpeeds(rates);
+                const vol = Number(event.target.getVolume?.() ?? 100);
+                setVolume(vol);
+                setIsMuted(Boolean(event.target.isMuted?.()));
+                event.target.playVideo();
+              } catch {
+                // ignore
+              }
             },
             onStateChange: (event) => {
               if (cancelled) return;
+              try {
+                const dur = Number(event.target.getDuration?.() || 0);
+                if (dur > 0) setDuration(dur);
+                const qList = event.target.getAvailableQualityLevels?.();
+                if (Array.isArray(qList) && qList.length > 0) {
+                  setAvailableQualities(qList);
+                  const curQ = event.target.getPlaybackQuality?.();
+                  if (curQ) setQuality(curQ);
+                }
+              } catch {
+                // ignore
+              }
               switch (event.data) {
                 case YT.PlayerState.PLAYING:
                   setStatus('playing');
@@ -230,7 +495,7 @@ export function YouTubePlayerModal({
               if (cancelled) return;
               setStatus('error');
               setErrorMessage(
-                ERROR_MESSAGES[event.data] || 'Playback failed in the embedded player. Open it directly on YouTube.'
+                ERROR_MESSAGES[event.data] || 'Playback failed in the embedded player. Please select another video.'
               );
             },
           },
@@ -240,7 +505,7 @@ export function YouTubePlayerModal({
         if (cancelled) return;
         setStatus('error');
         setErrorMessage(
-          err instanceof Error ? err.message : 'Unable to load the YouTube player right now.'
+          err instanceof Error ? err.message : 'Unable to load the video player right now.'
         );
       });
 
@@ -260,13 +525,25 @@ export function YouTubePlayerModal({
     };
   }, [video, resolvedVideoId]);
 
-  if (!video) return null;
+  // Poll current time & duration while player is active
+  useEffect(() => {
+    if (!video || status === 'loading' || status === 'error') return;
+    const timer = window.setInterval(() => {
+      const p = playerRef.current;
+      if (!p || isSeekingRef.current) return;
+      try {
+        const cur = Number(p.getCurrentTime?.() || 0);
+        const dur = Number(p.getDuration?.() || 0);
+        setCurrentTime(cur);
+        if (dur > 0) setDuration(dur);
+      } catch {
+        // ignore
+      }
+    }, 350);
+    return () => window.clearInterval(timer);
+  }, [video, status]);
 
-  const safeHref = video.videoUrl.startsWith('https://') || video.videoUrl.startsWith('http://')
-    ? video.videoUrl
-    : resolvedVideoId
-      ? `https://www.youtube.com/watch?v=${resolvedVideoId}`
-      : 'https://www.youtube.com';
+  if (!video) return null;
 
   const statusLabel: Record<PlayerStatus, string> = {
     loading: 'Loading player...',
@@ -278,88 +555,348 @@ export function YouTubePlayerModal({
     error: 'Unavailable in embed',
   };
 
+  const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={`Playing ${video.title}`}
     >
       <div
-        className="w-full max-w-3xl bg-light-surface-container-low dark:bg-dark-surface-container-low rounded-xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant shadow-2xl"
+        ref={modalBoxRef}
+        className="w-full max-w-4xl max-h-[96vh] flex flex-col bg-[#0D1024] rounded-2xl overflow-hidden border border-violet-400/40 shadow-[0_0_50px_-10px_rgba(139,92,246,0.55)] text-white"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-light-outline-variant dark:border-dark-outline-variant">
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-[#121632]">
           <div className="min-w-0 pr-4">
-            <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{video.title}</p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+            <p className="text-sm font-semibold text-white truncate">{video.title}</p>
+            <p className="text-[11px] text-slate-300 truncate">
               {video.channelTitle}
-              {video.language ? ` · ${video.language}` : ''} · {statusLabel[status]}
+              {video.language ? ` · ${video.language}` : ''} · {statusLabel[status]} · In-site player
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer shrink-0"
-            aria-label="Close video player"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="relative aspect-video bg-black">
-          <div ref={hostRef} className="w-full h-full" />
-          {status === 'loading' && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/90 text-slate-200 text-xs pointer-events-none">
-              <Loader2 className="w-5 h-5 animate-spin" />
-              <span>Initializing YouTube player...</span>
-            </div>
-          )}
-          {status === 'error' && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950 px-6 text-center text-slate-200">
-              <p className="text-sm font-medium max-w-md">{errorMessage}</p>
-              <a
-                href={safeHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container hover:opacity-90 rounded-lg"
-              >
-                Open on YouTube <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </div>
-          )}
-        </div>
-
-        <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-3">
-            {onToggleComplete && (
+          <div className="flex items-center gap-2 shrink-0">
+            {effectivePlaylist.length > 1 && onSelectVideo && (
               <button
                 type="button"
-                onClick={onToggleComplete}
-                className={`inline-flex items-center gap-1.5 font-medium cursor-pointer ${
-                  isCompleted
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                onClick={() => setShowPlaylist((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                  showPlaylist
+                    ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                    : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
                 }`}
               >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                {isCompleted ? 'Completed' : 'Mark completed'}
+                <ListVideo className="w-3.5 h-3.5" />
+                <span>Videos ({effectivePlaylist.length})</span>
               </button>
             )}
-            {status === 'ended' && !isCompleted && (
-              <span className="text-emerald-600 dark:text-emerald-400">Tutorial finished.</span>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer"
+              aria-label="Close video player"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Video Frame + Custom Controls Wrapper (supports fullscreen with controls intact) */}
+        <div ref={playerContainerRef} className="flex flex-col bg-black flex-1 min-h-0">
+          <div
+            className="relative aspect-video bg-black w-full overflow-hidden select-none"
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <div ref={hostRef} className="w-full h-full pointer-events-none" />
+
+            {/* Transparent click shield: lets user Play/Pause inside website & prevents navigating away to YouTube */}
+            {status !== 'error' && status !== 'loading' && (
+              <button
+                type="button"
+                onClick={togglePlayPause}
+                aria-label={status === 'playing' ? 'Pause video' : 'Play video'}
+                className="absolute inset-0 z-10 w-full h-full bg-transparent cursor-pointer focus:outline-none group"
+              >
+                {(status === 'paused' || status === 'ended') && (
+                  <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-violet-600/90 text-white shadow-2xl border border-white/25 transition group-hover:scale-105">
+                    <Play className="w-7 h-7 ml-1 fill-white" />
+                  </span>
+                )}
+              </button>
+            )}
+
+            {status === 'loading' && (
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-black/95 text-slate-200 text-xs pointer-events-none">
+                <Loader2 className="w-6 h-6 animate-spin text-violet-400" />
+                <span>Loading video player...</span>
+              </div>
+            )}
+
+            {status === 'buffering' && (
+              <div className="absolute inset-0 z-15 flex items-center justify-center pointer-events-none">
+                <Loader2 className="w-8 h-8 animate-spin text-cyan-300 drop-shadow" />
+              </div>
+            )}
+
+            {status === 'error' && (
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#090C1B] px-6 text-center text-slate-200">
+                <p className="text-sm font-medium max-w-md">{errorMessage}</p>
+                {canNext && (
+                  <button
+                    type="button"
+                    onClick={selectNextVideo}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-gradient-to-r from-violet-600 to-cyan-500 text-white rounded-xl cursor-pointer hover:brightness-110"
+                  >
+                    Skip to Next Video <SkipForward className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             )}
           </div>
-          <a
-            href={safeHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-600 dark:text-blue-400 font-medium inline-flex items-center gap-1 hover:underline"
-          >
-            Open on YouTube <ExternalLink className="w-3.5 h-3.5" />
-          </a>
+
+          {/* Custom DEVLEARN Control Bar (Play, Pause, Skip -10/+10, Prev/Next, Seek, Volume, Speed, Quality, Fullscreen) */}
+          <div className="bg-[#0B0E20] border-t border-white/10 px-3 sm:px-4 py-2.5 space-y-2">
+            {/* Interactive Progress / Seek Bar */}
+            <div className="flex items-center gap-2.5">
+              <span className="font-mono text-[11px] text-slate-300 tabular-nums w-11 text-right">
+                {formatTime(currentTime)}
+              </span>
+              <div className="relative flex-1 flex items-center">
+                <div className="w-full h-1.5 rounded-full bg-white/15 overflow-hidden pointer-events-none">
+                  <div
+                    className="h-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-400"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={duration > 0 ? duration : 100}
+                  step={1}
+                  value={duration > 0 ? currentTime : 0}
+                  aria-label="Seek video position"
+                  onMouseDown={() => {
+                    isSeekingRef.current = true;
+                  }}
+                  onMouseUp={() => {
+                    isSeekingRef.current = false;
+                  }}
+                  onTouchStart={() => {
+                    isSeekingRef.current = true;
+                  }}
+                  onTouchEnd={() => {
+                    isSeekingRef.current = false;
+                  }}
+                  onChange={(e) => handleSeek(Number(e.target.value))}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                />
+              </div>
+              <span className="font-mono text-[11px] text-slate-400 tabular-nums w-11">
+                {formatTime(duration)}
+              </span>
+            </div>
+
+            {/* Action Controls Row */}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              {/* Playback & Skip Controls */}
+              <div className="flex items-center gap-1 sm:gap-1.5">
+                {effectivePlaylist.length > 1 && onSelectVideo && (
+                  <button
+                    type="button"
+                    disabled={!canPrev}
+                    onClick={selectPrevVideo}
+                    aria-label="Previous video"
+                    title="Previous video"
+                    className="p-2 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 disabled:opacity-35 cursor-pointer"
+                  >
+                    <SkipBack className="w-4 h-4" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => skipBy(-10)}
+                  aria-label="Skip back 10 seconds"
+                  title="Skip back 10s (J / Left Arrow)"
+                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span className="font-mono text-[10px]">10s</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={togglePlayPause}
+                  aria-label={status === 'playing' ? 'Pause' : 'Play'}
+                  title={status === 'playing' ? 'Pause (Space)' : 'Play (Space)'}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:brightness-110 text-white font-bold cursor-pointer"
+                >
+                  {status === 'playing' ? (
+                    <>
+                      <Pause className="w-4 h-4 fill-white" />
+                      <span className="hidden sm:inline">Pause</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-4 h-4 fill-white" />
+                      <span className="hidden sm:inline">Play</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => skipBy(10)}
+                  aria-label="Skip forward 10 seconds"
+                  title="Skip forward 10s (L / Right Arrow)"
+                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 cursor-pointer"
+                >
+                  <span className="font-mono text-[10px]">10s</span>
+                  <RotateCw className="w-3.5 h-3.5" />
+                </button>
+
+                {effectivePlaylist.length > 1 && onSelectVideo && (
+                  <button
+                    type="button"
+                    disabled={!canNext}
+                    onClick={selectNextVideo}
+                    aria-label="Next video"
+                    title="Next video"
+                    className="p-2 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 disabled:opacity-35 cursor-pointer"
+                  >
+                    <SkipForward className="w-4 h-4" />
+                  </button>
+                )}
+
+                {/* Volume & Mute */}
+                <div className="hidden sm:flex items-center gap-1.5 ml-1 pl-2 border-l border-white/10">
+                  <button
+                    type="button"
+                    onClick={toggleMute}
+                    aria-label={isMuted ? 'Unmute' : 'Mute'}
+                    title="Mute / Unmute (M)"
+                    className="p-1.5 rounded-lg hover:bg-white/10 text-slate-200 cursor-pointer"
+                  >
+                    {isMuted || volume === 0 ? <VolumeX className="w-4 h-4 text-rose-300" /> : <Volume2 className="w-4 h-4" />}
+                  </button>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={isMuted ? 0 : volume}
+                    aria-label="Volume"
+                    onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                    className="w-16 accent-violet-400 cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              {/* Speed, Quality, Complete, Fullscreen */}
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <label className="inline-flex items-center gap-1 text-[11px] text-slate-300">
+                  <span className="sr-only">Playback speed</span>
+                  <select
+                    value={speed}
+                    onChange={(e) => handleSpeedChange(Number(e.target.value))}
+                    aria-label="Select playback speed"
+                    className="rounded-lg border border-white/15 bg-[#151A38] px-2 py-1 text-[11px] font-mono text-white outline-none focus:border-cyan-400 cursor-pointer"
+                  >
+                    {availableSpeeds.map((rate) => (
+                      <option key={rate} value={rate}>
+                        {rate}x
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {availableQualities.length > 0 && (
+                  <label className="inline-flex items-center gap-1 text-[11px] text-slate-300">
+                    <span className="sr-only">Video quality</span>
+                    <select
+                      value={quality}
+                      onChange={(e) => handleQualityChange(e.target.value)}
+                      aria-label="Select video quality"
+                      className="rounded-lg border border-white/15 bg-[#151A38] px-2 py-1 text-[11px] font-mono text-white outline-none focus:border-cyan-400 cursor-pointer"
+                    >
+                      {availableQualities.map((q) => (
+                        <option key={q} value={q}>
+                          {QUALITY_LABELS[q] || q}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                {onToggleComplete && (
+                  <button
+                    type="button"
+                    onClick={onToggleComplete}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer ${
+                      isCompleted
+                        ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                        : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{isCompleted ? 'Completed' : 'Mark done'}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => void toggleFullscreen()}
+                  aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                  title="Fullscreen (F)"
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 cursor-pointer"
+                >
+                  {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
+
+        {/* In-Site Video Selector Drawer (when multiple videos are available on this page) */}
+        {showPlaylist && effectivePlaylist.length > 1 && onSelectVideo && (
+          <div className="max-h-48 overflow-y-auto border-t border-white/10 bg-[#0F132A] p-3 space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1 mb-1">
+              Select a Video Available on DEVLEARN
+            </p>
+            {effectivePlaylist.map((item, idx) => {
+              const active = item.videoId === video.videoId;
+              return (
+                <button
+                  key={item.videoId}
+                  type="button"
+                  onClick={() => onSelectVideo(item)}
+                  className={`w-full text-left flex items-center justify-between gap-3 px-3 py-2 rounded-xl border text-xs transition cursor-pointer ${
+                    active
+                      ? 'border-violet-400 bg-violet-500/20 text-white'
+                      : 'border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.08]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="font-mono text-[10px] text-slate-400 w-5 shrink-0">{idx + 1}.</span>
+                    <div className="min-w-0">
+                      <p className="font-semibold truncate">{item.title}</p>
+                      <p className="text-[10px] text-slate-400 truncate">
+                        {item.channelTitle}
+                        {item.duration ? ` · ${item.duration}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                  {active && (
+                    <span className="text-[10px] font-bold text-cyan-300 shrink-0">Playing</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

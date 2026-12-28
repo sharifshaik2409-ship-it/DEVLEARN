@@ -252,16 +252,8 @@ export function AcademyPage({ queryString }: { queryString?: string }) {
                     onClick={() => setActiveVideo(cv)}
                     className="inline-flex items-center gap-1 font-medium text-light-secondary dark:text-dark-secondary hover:underline cursor-pointer"
                   >
-                    <Play className="w-3.5 h-3.5" /> Watch here
+                    <Play className="w-3.5 h-3.5" /> Play in DEVLEARN
                   </button>
-                  <a
-                    href={cv.videoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-900 dark:hover:text-white"
-                  >
-                    YouTube <ExternalLink className="w-3 h-3" />
-                  </a>
                 </div>
               </div>
             ))}
@@ -337,18 +329,10 @@ export function AcademyPage({ queryString }: { queryString?: string }) {
                         <button
                           type="button"
                           onClick={() => setActiveVideo(video)}
-                          className="font-medium text-light-secondary dark:text-dark-secondary hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1 font-semibold text-light-secondary dark:text-dark-secondary hover:underline cursor-pointer"
                         >
-                          Watch
+                          <Play className="w-3.5 h-3.5" /> Play in DEVLEARN
                         </button>
-                        <a
-                          href={video.videoUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-slate-500 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-0.5"
-                        >
-                          YouTube <ExternalLink className="w-3 h-3" />
-                        </a>
                       </div>
                       <div className="flex items-center gap-2">
                         {saved && (
@@ -413,9 +397,11 @@ export function AcademyPage({ queryString }: { queryString?: string }) {
         </div>
       )}
 
-      {/* YouTube IFrame Player API Modal */}
+      {/* YouTube IFrame Player API Modal (In-Site Controls & Playlist) */}
       <YouTubePlayerModal
         video={activeVideo}
+        playlist={[...approvedFallbacks, ...videos]}
+        onSelectVideo={(next) => setActiveVideo(next)}
         onClose={() => setActiveVideo(null)}
         isCompleted={activeVideo ? savedMap.get(activeVideo.videoId)?.aiReason === 'completed' : false}
         onToggleComplete={

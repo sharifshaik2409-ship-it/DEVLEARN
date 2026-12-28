@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Maximize2, ShieldCheck, CheckCircle2, AlertTriangle } from 'lucide-react';
 
-const TOTAL_SECONDS = 75; // 1 minute 15 seconds
+const TOTAL_SECONDS = 77; // 1 minute 17 seconds
 
 /**
- * Circular SVG countdown timer (01:15) followed by an explicit Fullscreen permission
+ * Circular SVG countdown timer (01:17) followed by an explicit Fullscreen permission
  * gate before entering the exam workspace.
  * Note: The active exam itself remains untimed once entered.
  */
@@ -93,7 +93,7 @@ export function ExamLaunchGate({
           {subtitle && <p className="text-xs text-slate-300">{subtitle}</p>}
         </div>
 
-        {/* Glowing Circular Round Countdown Timer (1 min 15 sec) */}
+        {/* Glowing Circular Round Countdown Timer (1 min 17 sec) */}
         <div className="relative mx-auto flex h-52 w-52 items-center justify-center">
           <svg className="h-52 w-52 -rotate-90" viewBox="0 0 200 200" aria-label={`Countdown ${formatted}`}>
             <defs>
@@ -139,7 +139,7 @@ export function ExamLaunchGate({
             <ShieldCheck className="h-3.5 w-3.5 text-cyan-300" /> Fullscreen Exam Security Rule
           </p>
           <p>
-            After the <strong>01:15</strong> countdown completes, allow <strong>Fullscreen Permission</strong> to enter.
+            After the <strong>01:17</strong> countdown completes, allow <strong>Fullscreen Permission</strong> to enter.
             Leaving fullscreen or switching tabs 3 times suspends the exam for 10 minutes.
           </p>
         </div>

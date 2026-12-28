@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
   Copy,
   ExternalLink,
-  Lock,
   QrCode,
   RefreshCw,
   ShieldAlert,
@@ -13,10 +12,12 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { devlearnFetch } from '../lib/studentClient';
+import { loadAutofillData, saveAutofillData } from '../lib/cookiePrefs';
 
 export const DEVLEARN_UPI_CONFIG = {
   upiId: '9052257955-2@ibl',
   payeeName: 'SHAIK MAHMAD SHARIF',
+  pricePerRoundPerDayInr: 9,
   qrImage: '/assets/aistudio/WhatsApp_Image_2026-12-27_at_3.39.40_PM_15e7a9e3.jpeg',
 };
 
@@ -24,34 +25,73 @@ export interface UpiVerifyResult {
   verified: boolean;
   status: string;
   referenceType: 'utr_12' | 'txn_23';
+  rounds: Array<1 | 2 | 3>;
+  days: number;
+  amountInr: number;
   examLaunchPass?: string;
   message: string;
   referenceId: string;
 }
 
+const ROUND_OPTIONS: Array<{ round: 1 | 2 | 3; label: string; mcqs: number }> = [
+  { round: 1, label: 'Round 1 · Beginner', mcqs: 20 },
+  { round: 2, label: 'Round 2 · Intermediate', mcqs: 25 },
+  { round: 3, label: 'Round 3 · Advanced', mcqs: 50 },
+];
+
 export function UpiPaymentSection({
-  amountInr,
-  days,
+  initialRounds = [1],
+  initialDays = 1,
+  lockRounds = false,
   onVerifiedLaunch,
+  onCancel,
 }: {
-  amountInr: number;
-  days: number;
+  initialRounds?: Array<1 | 2 | 3>;
+  initialDays?: number;
+  lockRounds?: boolean;
   onVerifiedLaunch?: (res: UpiVerifyResult) => void;
+  onCancel?: () => void;
 }) {
   const { user, profile, getIdToken, navigate, showToast } = useApp();
+  const [selectedRounds, setSelectedRounds] = useState<Array<1 | 2 | 3>>(
+    initialRounds.length > 0 ? initialRounds : [1]
+  );
+  const [days, setDays] = useState<number>(Math.max(1, Math.min(30, initialDays)));
   const [genuineConfirmed, setGenuineConfirmed] = useState(false);
+  const [payerName, setPayerName] = useState(() => profile?.displayName || user?.displayName || loadAutofillData().fullName || '');
+  const [payerEmail, setPayerEmail] = useState(() => profile?.email || user?.email || loadAutofillData().email || '');
   const [refId, setRefId] = useState('');
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [verifiedData, setVerifiedData] = useState<UpiVerifyResult | null>(null);
 
+  useEffect(() => {
+    const saved = loadAutofillData();
+    if (!payerName) setPayerName(profile?.displayName || user?.displayName || saved.fullName || '');
+    if (!payerEmail) setPayerEmail(profile?.email || user?.email || saved.email || '');
+  }, [profile?.displayName, profile?.email, user?.displayName, user?.email, payerName, payerEmail]);
+
+  const safeDays = Math.max(1, Math.min(30, days));
+  const amountInr = selectedRounds.length * safeDays * DEVLEARN_UPI_CONFIG.pricePerRoundPerDayInr;
+  const roundLabel = selectedRounds.map((r) => `R${r}`).join('+');
+
   const upiPayUrl = `upi://pay?pa=${encodeURIComponent(DEVLEARN_UPI_CONFIG.upiId)}&pn=${encodeURIComponent(
     DEVLEARN_UPI_CONFIG.payeeName
-  )}&am=${amountInr}&cu=INR&tn=${encodeURIComponent(`DEVLEARN-${days}d`)}`;
+  )}&am=${amountInr}&cu=INR&tn=${encodeURIComponent(`DEVLEARN-${roundLabel}-${safeDays}d`)}`;
 
   const cleanRef = refId.replace(/\s+/g, '').toUpperCase();
   const hasLetter = /[A-Z]/.test(cleanRef);
   const hasDigit = /\d/.test(cleanRef);
+
+  const toggleRound = (r: 1 | 2 | 3) => {
+    if (lockRounds) return;
+    setSelectedRounds((prev) => {
+      if (prev.includes(r)) {
+        return prev.length > 1 ? prev.filter((x) => x !== r) : prev;
+      }
+      return [...prev, r].sort((a, b) => a - b) as Array<1 | 2 | 3>;
+    });
+  };
 
   const copyUpiId = () => {
     navigator.clipboard?.writeText(DEVLEARN_UPI_CONFIG.upiId).catch(() => null);
@@ -61,24 +101,29 @@ export function UpiPaymentSection({
   const handleCheckPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!user) {
-      setError('Please sign in first to store and verify your payment.');
-      return;
+    setChecking(true);
+
+    if (payerName.trim() || payerEmail.trim()) {
+      saveAutofillData({
+        fullName: payerName.trim() || undefined,
+        email: payerEmail.trim() || undefined,
+      });
     }
 
-    setChecking(true);
     try {
-      // Brief deliberate verification beat so user clearly sees the genuineness check state
-      await new Promise((r) => setTimeout(r, 950));
+      await new Promise((r) => setTimeout(r, 850));
       const token = await getIdToken();
       const res = await devlearnFetch('/api/payments/upi/submit', {
         method: 'POST',
         idToken: token,
-        studentName: profile?.displayName || user?.displayName || 'Student',
+        studentName: payerName.trim() || profile?.displayName || user?.displayName || 'Guest Student',
         body: JSON.stringify({
           referenceId: cleanRef,
-          days,
+          rounds: selectedRounds,
+          days: safeDays,
           confirmedGenuine: true,
+          payerName: payerName.trim() || undefined,
+          payerEmail: payerEmail.trim() || undefined,
         }),
       });
       const data = await res.json();
@@ -90,12 +135,15 @@ export function UpiPaymentSection({
         verified: true,
         status: data.status,
         referenceType: data.referenceType,
+        rounds: data.rounds || selectedRounds,
+        days: data.days || safeDays,
+        amountInr: data.amountInr || amountInr,
         examLaunchPass: data.examLaunchPass,
         message: data.message,
         referenceId: cleanRef,
       };
       setVerifiedData(result);
-      showToast('Payment reference successfully received!', 'success');
+      showToast('Payment reference verified! Starting 01:17 exam countdown...', 'success');
       if (onVerifiedLaunch) {
         onVerifiedLaunch(result);
       }
@@ -106,57 +154,108 @@ export function UpiPaymentSection({
     }
   };
 
-  // STEP 0: Ask Sign-In First to Store Payment & Progress Data
-  if (!user) {
-    return (
-      <div className="rounded-2xl border border-cyan-400/40 bg-[#0D132B]/90 p-6 text-center space-y-3">
-        <Lock className="mx-auto h-9 w-9 text-cyan-300" />
-        <h3 className="font-display text-lg font-bold text-white">Sign In First to Save Your Payment &amp; Progress</h3>
-        <p className="mx-auto max-w-md text-xs text-slate-300 leading-relaxed">
-          To securely store your UPI payment reference, exam attempts, and verified certificates under your name,
-          please sign in before revealing the payment QR scanner.
-        </p>
-        <button
-          type="button"
-          onClick={() => navigate('/login')}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-6 py-2.5 text-sm font-bold text-white cursor-pointer"
-        >
-          Sign In / Create Account →
-        </button>
-      </div>
-    );
-  }
-
   // STEP 1: Mandatory Anti-Fraud Warning Box BEFORE revealing QR or UPI ID
   if (!genuineConfirmed) {
     return (
-      <div className="rounded-2xl border-2 border-amber-400/60 bg-gradient-to-br from-amber-950/60 via-[#1E1216] to-[#121024] p-6 space-y-4 text-white shadow-[0_0_32px_-8px_rgba(245,158,11,0.45)]">
-        <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400/20 text-amber-300">
-            <ShieldAlert className="h-6 w-6" />
+      <div className="rounded-2xl border-2 border-amber-400/60 bg-gradient-to-br from-amber-950/60 via-[#1E1216] to-[#121024] p-6 space-y-5 text-white shadow-[0_0_32px_-8px_rgba(245,158,11,0.45)]">
+        {/* Round 1 / 2 / 3 Selector (₹9 per round per day) */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-amber-200">
+              Select Exam Round(s) · ₹9 / Round / Day
+            </span>
+            <span className="font-mono text-sm font-bold text-emerald-300">
+              Total: ₹{amountInr} ({selectedRounds.length} round{selectedRounds.length > 1 ? 's' : ''} × {safeDays} day{safeDays > 1 ? 's' : ''})
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {ROUND_OPTIONS.map((opt) => {
+              const active = selectedRounds.includes(opt.round);
+              return (
+                <button
+                  key={opt.round}
+                  type="button"
+                  disabled={lockRounds}
+                  onClick={() => toggleRound(opt.round)}
+                  className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                    lockRounds ? 'cursor-default' : 'cursor-pointer'
+                  } ${
+                    active
+                      ? 'border-emerald-400 bg-emerald-500/20 text-white'
+                      : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold">{opt.label}</span>
+                    <span className="font-mono text-xs font-semibold text-amber-300">₹9/day</span>
+                  </div>
+                  <p className="text-[10px] text-slate-300 mt-0.5">{opt.mcqs} MCQs · Exam Pass Only</p>
+                </button>
+              );
+            })}
+          </div>
+
+          {!lockRounds && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/25 px-3.5 py-2.5 text-xs">
+              <label htmlFor="upi-pass-days" className="text-slate-200 font-medium">
+                Access duration (days):
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="upi-pass-days"
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={safeDays}
+                  onChange={(e) => setDays(Math.max(1, Math.min(30, Number(e.target.value) || 1)))}
+                  className="w-16 rounded-lg border border-white/20 bg-[#0C1024] px-2 py-1 text-center font-mono text-xs text-white focus:border-amber-300 outline-none"
+                />
+                <span className="text-slate-300">day(s) = ₹{amountInr}</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Warning box before showing QR / UPI */}
+        <div className="flex items-start gap-3 rounded-xl border border-rose-400/40 bg-rose-950/35 p-4">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400/20 text-amber-300">
+            <ShieldAlert className="h-5 w-5" />
           </span>
           <div className="space-y-1.5">
-            <h3 className="font-display text-lg font-bold text-amber-200">
+            <h3 className="font-display text-base sm:text-lg font-bold text-amber-200">
               Important Payment Integrity Warning
             </h3>
             <p className="text-xs sm:text-sm text-amber-100/95 leading-relaxed">
-              Before viewing the PhonePe QR code or UPI ID, please read carefully:{' '}
+              Before viewing the PhonePe QR scanner or UPI ID:{' '}
               <strong className="text-rose-300 underline decoration-rose-400/70">
-                If your payment is wrong, fake, duplicated, or not found in our PhonePe bank statement, your account
-                will be suspended from the website.
+                If your payment is wrong, fake, duplicated, or not found in our PhonePe bank statement, you will be
+                suspended from the website.
               </strong>
             </p>
             <p className="text-[11px] text-slate-300">
-              Pay the exact amount (<strong>₹{amountInr}</strong> for <strong>{days} day(s)</strong>) and submit your
-              real <strong>12-digit UPI Reference ID (UTR)</strong> or <strong>23-character Transaction ID</strong>.
+              Fee applies strictly to <strong>Round 1, Round 2 &amp; Round 3 exams only (₹9 per round per day)</strong>.
+              No sign-up required — once you submit your real <strong>12-digit UPI Reference ID</strong> or{' '}
+              <strong>23-character Transaction ID</strong>, the <strong>01:17</strong> exam countdown starts immediately.
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-          <span className="text-[11px] text-slate-300">
-            QR &amp; UPI link unlock only after confirming below.
-          </span>
+          <div className="flex items-center gap-3">
+            {onCancel && (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10 cursor-pointer"
+              >
+                Cancel
+              </button>
+            )}
+            <span className="text-[11px] text-slate-300">
+              QR scanner unlocks only after you click &ldquo;I am Genuine&rdquo;.
+            </span>
+          </div>
           <button
             type="button"
             onClick={() => setGenuineConfirmed(true)}
@@ -187,10 +286,14 @@ export function UpiPaymentSection({
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            onClick={() => navigate(`/assessments?launch=1&ref=${encodeURIComponent(verifiedData.referenceId)}`)}
+            onClick={() =>
+              navigate(
+                `/assessments?launch=1&ref=${encodeURIComponent(verifiedData.referenceId)}&rounds=${verifiedData.rounds.join(',')}`
+              )
+            }
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2.5 text-sm font-bold text-white cursor-pointer"
           >
-            Start 1:15 Exam Check-In →
+            Start 01:17 Exam Check-In →
           </button>
         </div>
       </div>
@@ -205,8 +308,8 @@ export function UpiPaymentSection({
           <QrCode className="h-5 w-5 text-violet-300" />
           <h3 className="font-display text-base font-bold">Scan &amp; Pay via PhonePe / UPI</h3>
         </div>
-        <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
-          Amount: ₹{amountInr} ({days} day{days > 1 ? 's' : ''})
+        <span className="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-200">
+          ₹{amountInr} · {selectedRounds.map((r) => `Round ${r}`).join(', ')} ({safeDays}d × ₹9/round/day)
         </span>
       </div>
 
@@ -252,6 +355,26 @@ export function UpiPaymentSection({
           </div>
 
           <form onSubmit={handleCheckPayment} className="space-y-3">
+            {/* Optional name/email fields (auto-filled from cookies if accepted) */}
+            {!user && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  type="text"
+                  value={payerName}
+                  onChange={(e) => setPayerName(e.target.value)}
+                  placeholder="Your name (optional, auto-fills)"
+                  className="w-full rounded-xl border border-white/15 bg-[#080B19] px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400"
+                />
+                <input
+                  type="email"
+                  value={payerEmail}
+                  onChange={(e) => setPayerEmail(e.target.value)}
+                  placeholder="Your Gmail / email (optional)"
+                  className="w-full rounded-xl border border-white/15 bg-[#080B19] px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400"
+                />
+              </div>
+            )}
+
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label htmlFor="upi-ref-input" className="text-xs font-semibold text-slate-200">
@@ -288,14 +411,25 @@ export function UpiPaymentSection({
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={checking || cleanRef.length < 12}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 py-3 text-sm font-bold text-[#051d17] shadow-lg transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
-            >
-              {checking ? <RefreshCw className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-              {checking ? 'Checking Payment...' : 'Check Payment & Proceed to Exam'}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {onCancel && (
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-xs font-semibold text-slate-300 hover:bg-white/10 cursor-pointer"
+                >
+                  Cancel
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={checking || cleanRef.length < 12}
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 py-3 text-sm font-bold text-[#051d17] shadow-lg transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
+              >
+                {checking ? <RefreshCw className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                {checking ? 'Checking Payment...' : 'Check Payment & Start 01:17 Timer'}
+              </button>
+            </div>
 
             <p className="text-[10px] leading-relaxed text-amber-200/85">
               Notice: Format &amp; uniqueness are verified immediately by our server. Final bank confirmation is

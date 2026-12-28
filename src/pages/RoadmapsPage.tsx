@@ -583,7 +583,12 @@ export function RoadmapsPage() {
         )}
       </section>
 
-      <YouTubePlayerModal video={activeVideo} onClose={() => setActiveVideo(null)} />
+      <YouTubePlayerModal
+        video={activeVideo}
+        playlist={displayedVideos}
+        onSelectVideo={(next) => setActiveVideo(next)}
+        onClose={() => setActiveVideo(null)}
+      />
     </div>
   );
 }
@@ -792,11 +797,8 @@ export function SkillLearningPage({ skillId }: { skillId: string }) {
                     onClick={() => setActiveVideo(cv)}
                     className="font-medium text-light-secondary dark:text-dark-secondary hover:underline inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <Play className="w-3 h-3" /> Watch here
+                    <Play className="w-3 h-3" /> Play in DEVLEARN
                   </button>
-                  <a href={cv.videoUrl} target="_blank" rel="noopener noreferrer" className="text-slate-500 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1">
-                    YouTube <ExternalLink className="w-3 h-3" />
-                  </a>
                 </div>
               </div>
             ))}
@@ -832,18 +834,10 @@ export function SkillLearningPage({ skillId }: { skillId: string }) {
                       <button
                         type="button"
                         onClick={() => setActiveVideo(vid)}
-                        className="text-xs font-medium text-light-secondary dark:text-dark-secondary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-semibold text-light-secondary dark:text-dark-secondary hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Play className="w-3 h-3" /> Watch
+                        <Play className="w-3 h-3" /> Play in DEVLEARN
                       </button>
-                      <a
-                        href={vid.videoUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-slate-500 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-1"
-                      >
-                        YouTube <ExternalLink className="w-3 h-3" />
-                      </a>
                     </div>
                     <button
                       type="button"
@@ -901,7 +895,12 @@ export function SkillLearningPage({ skillId }: { skillId: string }) {
           Save Notes
         </button>
       </section>
-      <YouTubePlayerModal video={activeVideo} onClose={() => setActiveVideo(null)} />
+      <YouTubePlayerModal
+        video={activeVideo}
+        playlist={[...adminCurated, ...videos]}
+        onSelectVideo={(next) => setActiveVideo(next)}
+        onClose={() => setActiveVideo(null)}
+      />
     </div>
   );
 }

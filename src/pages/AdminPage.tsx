@@ -17,6 +17,7 @@ interface AdminOverview {
     userEmail: string;
     referenceId: string;
     referenceType: 'utr_12' | 'txn_23';
+    rounds?: Array<1 | 2 | 3>;
     days: number;
     amountInr: number;
     status: 'pending_review' | 'approved' | 'rejected_suspended';
@@ -333,7 +334,7 @@ export function AdminPage() {
             <div key={u.id} className="p-4 rounded-2xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="space-y-1">
                 <p className="font-bold text-white">
-                  {u.userName} ({u.userEmail || 'Student'}) · <span className="text-amber-300">₹{u.amountInr} ({u.days}d)</span>
+                  {u.userName} ({u.userEmail || 'Guest'}) · <span className="text-amber-300">₹{u.amountInr} ({(u.rounds && u.rounds.length ? u.rounds.map((r) => `R${r}`).join('+') : 'R1')} · {u.days}d)</span>
                 </p>
                 <p className="font-mono text-cyan-300">
                   {u.referenceType === 'utr_12' ? '12-Digit UTR' : '23-Char Txn ID'}: {u.referenceId}

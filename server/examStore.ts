@@ -162,22 +162,6 @@ export interface StoredProofSubmission {
   submittedAt: string;
 }
 
-export interface StoredPaymentOrder {
-  id: string;
-  razorpayOrderId: string;
-  razorpayPaymentId?: string;
-  userId: string;
-  userEmail: string;
-  userName: string;
-  days: number;
-  amountInr: number;
-  amountPaise: number;
-  currency: 'INR';
-  status: 'created' | 'verified' | 'failed';
-  createdAt: string;
-  verifiedAt?: string;
-}
-
 export interface StoredPremiumMembership {
   userId: string;
   userEmail: string;
@@ -197,6 +181,7 @@ export interface StoredUpiSubmission {
   referenceId: string;
   referenceType: 'utr_12' | 'txn_23';
   upiId: string;
+  rounds?: Array<1 | 2 | 3>;
   days: number;
   amountInr: number;
   status: 'pending_review' | 'approved' | 'rejected_suspended';
@@ -226,7 +211,6 @@ interface StoreShape {
   learningSessions: Record<string, StoredLearningSession>;
   passports: Record<string, StoredPassport>;
   submissions: StoredProofSubmission[];
-  payments: StoredPaymentOrder[];
   upiSubmissions: StoredUpiSubmission[];
   premiumMembers: Record<string, StoredPremiumMembership>;
   adminCredential: AdminCredentialStore | null;
@@ -248,7 +232,6 @@ const DEFAULT_STORE: StoreShape = {
   learningSessions: {},
   passports: {},
   submissions: [],
-  payments: [],
   upiSubmissions: [],
   premiumMembers: {},
   adminCredential: null,

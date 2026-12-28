@@ -340,11 +340,8 @@ export function SavedResourcesPage() {
                         onClick={() => setActiveVideo(v)}
                         className="text-violet-600 dark:text-fuchsia-300 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Play className="w-3 h-3" /> Watch
+                        <Play className="w-3 h-3" /> Play in DEVLEARN
                       </button>
-                      <a href={v.videoUrl} target="_blank" rel="noopener noreferrer" className="text-light-on-surface-variant dark:text-[#AFA4D6] hover:text-white inline-flex items-center gap-0.5">
-                        YouTube <ExternalLink className="w-3 h-3" />
-                      </a>
                     </div>
                     <div className="flex items-center gap-3">
                       <button type="button" onClick={() => toggleVideoCompleted(v.videoId, !done)} className={`cursor-pointer ${done ? 'text-emerald-400 font-semibold' : 'text-light-on-surface-variant dark:text-[#AFA4D6]'}`}>
@@ -364,6 +361,8 @@ export function SavedResourcesPage() {
 
       <YouTubePlayerModal
         video={activeVideo}
+        playlist={savedVideos}
+        onSelectVideo={(next) => setActiveVideo(next)}
         onClose={() => setActiveVideo(null)}
         isCompleted={
           activeVideo

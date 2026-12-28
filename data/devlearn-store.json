@@ -17,11 +17,19 @@
       "lastRoute": "/careers",
       "skillsCompleted": 0,
       "updatedAt": "2026-12-27T10:31:53.669Z"
+    },
+    "vSW8qDA9XyWYKHXuqO8HNnP8Rps1": {
+      "userId": "vSW8qDA9XyWYKHXuqO8HNnP8Rps1",
+      "userEmail": "sharifshaik2409@gmail.com",
+      "displayName": "sharifshaik2409",
+      "minutesSpent": 8,
+      "lastRoute": "/roadmaps",
+      "skillsCompleted": 0,
+      "updatedAt": "2026-12-28T15:14:14.400Z"
     }
   },
   "passports": {},
   "submissions": [],
-  "payments": [],
   "upiSubmissions": [],
   "premiumMembers": {},
   "adminCredential": null
