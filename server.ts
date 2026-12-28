@@ -9,7 +9,8 @@ import { GoogleGenAI } from '@google/genai';
 import { getApps, getApp, initializeApp as initAdminApp } from 'firebase-admin/app';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import firebaseConfig from './firebase-applet-config.json' with { type: 'json' };
-import { registerDevlearnRoutes } from './server/apiRoutes';
+import { registerDevlearnRoutes, verifyAdminToken } from './server/apiRoutes';
+import { registerProjectRoutes } from './server/projectRoutes';
 
 dotenv.config();
 
@@ -690,6 +691,17 @@ registerDevlearnRoutes(app, {
       cacheEntries: ytCache.size,
       aiRequestsToday,
     };
+  },
+});
+
+registerProjectRoutes(app, {
+  ai,
+  verifyAdminToken,
+  tryVerifyFirebase: tryVerifyToken,
+  bootstrapAdminEmail: BOOTSTRAP_ADMIN_EMAIL,
+  incrementAiCounter: () => {
+    resetDailyCountersIfNeeded();
+    aiRequestsToday += 1;
   },
 });
 

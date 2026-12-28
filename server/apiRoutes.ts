@@ -43,7 +43,7 @@ function signAdminToken(email: string): string {
   return `dladm.${payload}.${sig}`;
 }
 
-function verifyAdminToken(token: string): { email: string } | null {
+export function verifyAdminToken(token: string): { email: string } | null {
   if (!token.startsWith('dladm.')) return null;
   const parts = token.split('.');
   if (parts.length !== 3) return null;

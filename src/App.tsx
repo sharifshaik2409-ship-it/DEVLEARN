@@ -34,6 +34,7 @@ import {
   OpportunityMatcherPage,
   ProofOfSkillPage,
 } from './pages/CareerIntelligencePages';
+import { ProjectAcceleratorPage } from './pages/ProjectAcceleratorPage';
 
 function AppRouter() {
   const { route, user, profile, progressMap, getIdToken } = useApp();
@@ -99,6 +100,13 @@ function AppRouter() {
     if (path === '/opportunities') return <OpportunityMatcherPage />;
     if (path === '/passport') return <CareerPassportPage />;
     if (path.startsWith('/passport/')) return <CareerPassportPage handleParam={path.slice('/passport/'.length)} />;
+    if (path === '/project-accelerator') return <ProjectAcceleratorPage />;
+    if (path.startsWith('/project-accelerator/project/')) {
+      return <ProjectAcceleratorPage projectIdParam={decodeURIComponent(path.slice('/project-accelerator/project/'.length))} />;
+    }
+    if (path.startsWith('/project-accelerator/')) {
+      return <ProjectAcceleratorPage subPath={path.slice('/project-accelerator/'.length)} />;
+    }
     return <HomePage />;
   };
 

@@ -17,6 +17,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  Rocket,
   Search,
   ShieldCheck,
   Sun,
@@ -65,6 +66,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const sidebarNav = [
     { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+    { label: '5X Projects', path: '/project-accelerator', icon: Rocket },
     { label: 'My Courses', path: '/academy', icon: BookOpen },
     { label: 'My Assessments', path: '/assessments', icon: Trophy },
     { label: 'Certificates', path: '/verify-certificate', icon: Award },
@@ -75,12 +77,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const quickActions = [
     { label: 'AI Career Guide', path: '/assistant', icon: Bot, highlight: true },
+    { label: '5X Project Builder', path: '/project-accelerator', icon: Rocket, highlight: false },
     { label: 'Build Resume', path: '/resumes', icon: FileText, highlight: false },
     { label: 'Skill Gap Analysis', path: '/gap-analyzer', icon: Target, highlight: false },
     { label: 'Find Internships', path: '/opportunities', icon: Briefcase, highlight: false },
   ];
 
   const hubItems = [
+    { label: '5X Project Accelerator', path: '/project-accelerator', desc: '33 roles × 5 unique builds' },
     { label: 'All Careers', path: '/careers', desc: '44+ tech & core roles' },
     { label: 'Languages', path: '/languages', desc: '13 programming tracks' },
     { label: 'Engineering Hub', path: '/engineering', desc: 'CSE, IT, ME, CE, EE & ECE' },
@@ -96,6 +100,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   ];
 
   const isHubActive = [
+    '/project-accelerator',
     '/careers',
     '/languages',
     '/engineering',
@@ -113,6 +118,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const mobileNav = [
     ...topNav,
     ...sidebarNav.filter((s) => !topNav.some((t) => t.path === s.path)),
+    { label: '5X Projects', path: '/project-accelerator', icon: Rocket },
     { label: 'Careers', path: '/careers', icon: Briefcase },
     { label: 'Languages', path: '/languages', icon: Code2 },
     { label: 'Resumes', path: '/resumes', icon: FileText },
