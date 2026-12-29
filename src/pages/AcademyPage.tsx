@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Bookmark, CheckCircle2, ExternalLink, Play, Search } from 'lucide-react';
+import { Bookmark, CheckCircle2, Play, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { YouTubePlayerModal, type PlayableVideo } from '../components/YouTubePlayerModal';
 import { YouTubeThumbnail } from '../components/YouTubeThumbnail';
+import { normalizeVideoEntry } from '../lib/youtube';
 import type { DifficultyLevel, VideoLanguage, YouTubeVideoItem } from '../types';
 
 function formatCompactCount(n?: number): string {
@@ -47,7 +48,6 @@ export function AcademyPage({ queryString }: { queryString?: string }) {
     aiRanked?: boolean;
     query?: string;
     nextPageToken?: string | null;
-    youtubeSearchUrl?: string;
   } | null>(null);
   const [activeVideo, setActiveVideo] = useState<PlayableVideo | null>(null);
 
@@ -77,10 +77,17 @@ export function AcademyPage({ queryString }: { queryString?: string }) {
     try {
       const resp = await fetch(`/api/youtube/search?${params.toString()}`);
       const data = await resp.json();
+      const rawList = Array.isArray(data.videos) ? (data.videos as YouTubeVideoItem[]) : [];
+      const cleanList = rawList
+        .map((item) => normalizeVideoEntry(item))
+        .filter((v): v is YouTubeVideoItem => v !== null);
       if (pageToken) {
-        setVideos((prev) => [...prev, ...(Array.isArray(data.videos) ? data.videos : [])]);
+        setVideos((prev) => {
+          const seen = new Set(prev.map((x) => x.videoId));
+          return [...prev, ...cleanList.filter((x) => !seen.has(x.videoId))];
+        });
       } else {
-        setVideos(Array.isArray(data.videos) ? data.videos : []);
+        setVideos(cleanList);
       }
       setApiInfo({
         configured: Boolean(data.configured),
@@ -90,7 +97,6 @@ export function AcademyPage({ queryString }: { queryString?: string }) {
         aiRanked: Boolean(data.aiRanked),
         query: data.query,
         nextPageToken: data.nextPageToken || null,
-        youtubeSearchUrl: data.youtubeSearchUrl,
       });
     } catch {
       setApiInfo({
@@ -383,16 +389,27 @@ export function AcademyPage({ queryString }: { queryString?: string }) {
               apiInfo?.message ||
               'Configure YOUTUBE_API_KEY in Settings > Secrets to enable live tutorial search with quota caching and Gemini ranking.'}
           </p>
-          {apiInfo?.youtubeSearchUrl && (
-            <a
-              href={apiInfo.youtubeSearchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container hover:opacity-90 rounded-lg"
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void runSearch()}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container hover:opacity-90 rounded-lg cursor-pointer"
             >
-              Search "{apiInfo.query}" on YouTube <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          )}
+              Retry In-Site Lookup
+            </button>
+            {language !== 'English' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLanguage('English');
+                  setPreferredLanguage('English');
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium border border-light-outline-variant dark:border-dark-outline-variant rounded-lg cursor-pointer"
+              >
+                Switch to English Lessons
+              </button>
+            )}
+          </div>
         </div>
       )}
 

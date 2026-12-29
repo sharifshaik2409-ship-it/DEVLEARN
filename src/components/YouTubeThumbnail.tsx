@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Play } from 'lucide-react';
-import { extractYouTubeVideoId } from './YouTubePlayerModal';
+import { extractSingleYouTubeVideoId } from '../lib/youtube';
 
 const THUMB_TIERS = ['maxresdefault', 'sddefault', 'hqdefault', 'mqdefault'] as const;
 const verifiedTierCache = new Map<string, string>();
@@ -39,7 +39,7 @@ export function YouTubeThumbnail({
   className?: string;
 }) {
   const resolvedId = useMemo(
-    () => extractYouTubeVideoId(videoId, videoUrl),
+    () => extractSingleYouTubeVideoId(videoId, videoUrl),
     [videoId, videoUrl]
   );
 

@@ -305,6 +305,189 @@ function detectLanguageMatch(
   return { language: 'Unverified', confidence: 'unverified' };
 }
 
+const VALID_YT_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
+
+async function runYouTubeCandidateQuery(params: {
+  apiKey: string;
+  query: string;
+  language: 'English' | 'Hindi' | 'Telugu';
+  level: 'Beginner' | 'Intermediate' | 'Advanced';
+  career: string;
+  skill: string;
+  careerId: string;
+  skillId: string;
+  videoDuration: 'long' | 'medium';
+  pageToken?: string;
+}): Promise<{ videos: RawVideoCandidate[]; nextPageToken: string | null }> {
+  const { apiKey, query, language, level, career, skill, careerId, skillId, videoDuration, pageToken } = params;
+  const langCode = language === 'Hindi' ? 'hi' : language === 'Telugu' ? 'te' : 'en';
+  const searchUrl = new URL('https://www.googleapis.com/youtube/v3/search');
+  searchUrl.searchParams.set('part', 'snippet');
+  searchUrl.searchParams.set('type', 'video');
+  searchUrl.searchParams.set('maxResults', '20');
+  searchUrl.searchParams.set('q', query);
+  searchUrl.searchParams.set('videoDuration', videoDuration);
+  searchUrl.searchParams.set('videoEmbeddable', 'true');
+  searchUrl.searchParams.set('order', 'relevance');
+  searchUrl.searchParams.set('relevanceLanguage', langCode);
+  searchUrl.searchParams.set('safeSearch', 'strict');
+  searchUrl.searchParams.set('key', apiKey);
+  if (pageToken) searchUrl.searchParams.set('pageToken', pageToken);
+
+  const searchResp = await fetch(searchUrl.toString());
+  ytQuotaUnitsUsed += 100;
+  if (!searchResp.ok) {
+    const errText = await searchResp.text();
+    throw new Error(`YouTube Data API error (${searchResp.status}): ${errText.slice(0, 200)}`);
+  }
+
+  const searchData = (await searchResp.json()) as {
+    nextPageToken?: string;
+    items?: Array<{
+      id?: { videoId?: string };
+      snippet?: {
+        title?: string;
+        channelTitle?: string;
+        description?: string;
+        publishedAt?: string;
+        thumbnails?: { high?: { url?: string }; medium?: { url?: string }; default?: { url?: string } };
+      };
+    }>;
+  };
+
+  const items = (searchData.items || []).filter(
+    (item) => typeof item.id?.videoId === 'string' && VALID_YT_ID_REGEX.test(item.id.videoId)
+  );
+  const ids = items.map((item) => item.id!.videoId!).join(',');
+
+  const detailsMap = new Map<
+    string,
+    {
+      duration: string;
+      durationSeconds: number;
+      viewCount: number;
+      likeCount: number;
+      defaultAudioLanguage?: string;
+      defaultLanguage?: string;
+      embeddable: boolean;
+      privacyStatus: string;
+    }
+  >();
+
+  if (ids) {
+    const detailsUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
+    detailsUrl.searchParams.set('part', 'contentDetails,snippet,statistics,status');
+    detailsUrl.searchParams.set('id', ids);
+    detailsUrl.searchParams.set('key', apiKey);
+    const detailsResp = await fetch(detailsUrl.toString());
+    ytQuotaUnitsUsed += 1;
+    if (detailsResp.ok) {
+      const detailsData = (await detailsResp.json()) as {
+        items?: Array<{
+          id: string;
+          contentDetails?: { duration?: string };
+          snippet?: { defaultAudioLanguage?: string; defaultLanguage?: string };
+          statistics?: { viewCount?: string; likeCount?: string };
+          status?: { embeddable?: boolean; privacyStatus?: string };
+        }>;
+      };
+      for (const d of detailsData.items || []) {
+        detailsMap.set(d.id, {
+          duration: parseIsoDuration(d.contentDetails?.duration),
+          durationSeconds: parseIsoDurationSeconds(d.contentDetails?.duration),
+          viewCount: Number(d.statistics?.viewCount || 0),
+          likeCount: Number(d.statistics?.likeCount || 0),
+          defaultAudioLanguage: d.snippet?.defaultAudioLanguage,
+          defaultLanguage: d.snippet?.defaultLanguage,
+          embeddable: d.status?.embeddable !== false,
+          privacyStatus: d.status?.privacyStatus || 'public',
+        });
+      }
+    }
+  }
+
+  const stopWords = new Set(['full', 'course', 'tutorial', 'beginner', 'intermediate', 'advanced', 'learn', 'with', 'for', 'and', 'the', 'from', 'zero', 'hero', 'in', 'english', 'hindi', 'telugu', 'developer', 'engineer', 'guide']);
+  const relevanceTokens = `${career} ${skill} ${query}`
+    .toLowerCase()
+    .split(/[^a-z0-9+#.]+/)
+    .filter((tok) => tok.length >= 2 && !stopWords.has(tok));
+
+  const minSeconds = videoDuration === 'long' ? 900 : 240; // >=15m for long, >=4m for fallback (always rejects Shorts)
+
+  const videos = items
+    .map((item) => {
+      const videoId = item.id!.videoId!;
+      if (!VALID_YT_ID_REGEX.test(videoId)) return null;
+      const snippet = item.snippet || {};
+      const detail = detailsMap.get(videoId);
+      if (detail && (!detail.embeddable || detail.privacyStatus !== 'public')) return null;
+
+      const title = snippet.title || 'NEXORA Video Lesson';
+      const description = snippet.description || '';
+      const durationSeconds = detail?.durationSeconds || 0;
+      const viewCount = detail?.viewCount || 0;
+      const likeCount = detail?.likeCount || 0;
+      const lowerText = `${title} ${description}`.toLowerCase();
+
+      if (/#shorts|\bshorts\b|\byoutube shorts\b/.test(lowerText)) return null;
+      if (durationSeconds > 0 && durationSeconds < minSeconds) return null;
+
+      const matchedTokens = relevanceTokens.filter((tok) => lowerText.includes(tok));
+      if (relevanceTokens.length > 0 && matchedTokens.length === 0) return null;
+
+      const langInfo = detectLanguageMatch(
+        language,
+        title,
+        description,
+        detail?.defaultAudioLanguage,
+        detail?.defaultLanguage
+      );
+
+      // Prioritize verified target-language videos (especially Hindi/Telugu) over high-view English videos
+      const langBonus = langInfo.language === language ? 42 : 0;
+      const viewScore = Math.min(30, Math.log10(Math.max(10, viewCount)) * 5);
+      const likeScore = Math.min(18, Math.log10(Math.max(1, likeCount)) * 4.5);
+      const likeRatio = viewCount > 0 ? Math.min(0.1, likeCount / viewCount) : 0;
+      const engagementScore = (likeRatio / 0.1) * 10;
+      const depthBonus = durationSeconds >= 3600 ? 10 : durationSeconds >= 1200 ? 7 : 4;
+      const relevanceScore = relevanceTokens.length > 0
+        ? Math.min(12, (matchedTokens.length / Math.min(relevanceTokens.length, 3)) * 12)
+        : 6;
+      const qualityScore = Math.round(langBonus + viewScore + likeScore + engagementScore + depthBonus + relevanceScore);
+
+      return {
+        videoId,
+        title,
+        channelTitle: snippet.channelTitle || 'YouTube Educator',
+        description: description.slice(0, 260),
+        thumbnailUrl:
+          snippet.thumbnails?.high?.url ||
+          snippet.thumbnails?.medium?.url ||
+          snippet.thumbnails?.default?.url ||
+          `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
+        publishedAt: snippet.publishedAt || '',
+        duration: detail?.duration || '',
+        durationSeconds,
+        viewCount,
+        likeCount,
+        qualityScore,
+        defaultAudioLanguage: detail?.defaultAudioLanguage,
+        defaultLanguage: detail?.defaultLanguage,
+        language: langInfo.language,
+        languageConfidence: langInfo.confidence,
+        careerId: careerId || '',
+        skillId: skillId || '',
+        level,
+        source: 'youtube_api' as const,
+      } as RawVideoCandidate;
+    })
+    .filter((v): v is RawVideoCandidate => v !== null)
+    .sort((a, b) => b.qualityScore - a.qualityScore);
+
+  return { videos, nextPageToken: searchData.nextPageToken || null };
+}
+
 app.get('/api/youtube/search', ytLimiter, async (req: Request, res: Response) => {
   resetDailyCountersIfNeeded();
   const parsed = ytQuerySchema.safeParse(req.query);
@@ -313,13 +496,14 @@ app.get('/api/youtube/search', ytLimiter, async (req: Request, res: Response) =>
   }
 
   const { career, skill, language, level, q, careerId, skillId, pageToken } = parsed.data;
-  const rawTopic = q.trim() || [skill, career].filter(Boolean).join(' ') || `${career} roadmap`;
-  const hasFullCourseKeyword = /full\s*course|complete\s*course|bootcamp|masterclass|playlist/i.test(rawTopic);
+  const rawTopic = q.trim() || [skill, career].filter(Boolean).join(' ') || `${career} tutorial`;
+  const hasFullCourseKeyword = /full\s*course|complete\s*course|bootcamp|masterclass/i.test(rawTopic);
   const roleHint = career && !rawTopic.toLowerCase().includes(career.toLowerCase()) ? ` ${career}` : '';
-  const searchQuery = `${rawTopic}${roleHint}${hasFullCourseKeyword ? '' : ' full course'} ${level} in ${language}`.replace(/\s+/g, ' ').trim();
-  const cacheKey = `long-v2|${searchQuery.toLowerCase()}|${language}|${level}|${pageToken}`;
-  // YouTube sp=EgIYAg%3D%3D restricts direct YouTube web search to videos over 20 minutes.
-  const directYouTubeLongUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery)}&sp=EgIYAg%3D%3D`;
+  const searchQuery = `${rawTopic}${roleHint}${hasFullCourseKeyword ? '' : ' full course'} ${level} in ${language}`
+    .replace(/\bplaylist\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const cacheKey = `embed-v3|${searchQuery.toLowerCase()}|${language}|${level}|${pageToken}`;
 
   const apiKey = process.env.YOUTUBE_API_KEY;
   if (!apiKey) {
@@ -333,8 +517,7 @@ app.get('/api/youtube/search', ytLimiter, async (req: Request, res: Response) =>
       cached: false,
       fullCourseOnly: true,
       message:
-        'YouTube Data API v3 key (YOUTUBE_API_KEY) is not configured on the server yet. Add it in Settings > Secrets to fetch live full-length (>20 min) high-view, high-like courses strictly matched to your target role.',
-      youtubeSearchUrl: directYouTubeLongUrl,
+        'Video API key (YOUTUBE_API_KEY) is not configured on the server yet. Admin-verified lessons remain playable inside NEXORA.',
     });
   }
 
@@ -345,7 +528,7 @@ app.get('/api/youtube/search', ytLimiter, async (req: Request, res: Response) =>
 
   if (ytQuotaUnitsUsed >= YT_DAILY_QUOTA_LIMIT - 120) {
     return res.status(429).json({
-      error: 'Daily YouTube API quota safety cap reached. Showing cached or curated resources until tomorrow.',
+      error: 'Daily video API safety limit reached. Showing cached verified lessons inside NEXORA.',
       configured: true,
       query: searchQuery,
       videos: [],
@@ -357,160 +540,57 @@ app.get('/api/youtube/search', ytLimiter, async (req: Request, res: Response) =>
       const result = await ytInFlight.get(cacheKey);
       return res.json({ ...(result as Record<string, unknown>), cached: true });
     } catch (err) {
-      return res.status(502).json({ error: err instanceof Error ? err.message : 'YouTube search failed.' });
+      return res.status(502).json({ error: err instanceof Error ? err.message : 'Video lookup failed.' });
     }
   }
 
   const fetchPromise = (async () => {
-    const langCode = language === 'Hindi' ? 'hi' : language === 'Telugu' ? 'te' : 'en';
-    const searchUrl = new URL('https://www.googleapis.com/youtube/v3/search');
-    searchUrl.searchParams.set('part', 'snippet');
-    searchUrl.searchParams.set('type', 'video');
-    searchUrl.searchParams.set('maxResults', '20');
-    searchUrl.searchParams.set('q', searchQuery);
-    searchUrl.searchParams.set('videoDuration', 'long'); // Strictly >20 min full-length courses
-    searchUrl.searchParams.set('videoEmbeddable', 'true');
-    searchUrl.searchParams.set('order', 'relevance');
-    searchUrl.searchParams.set('relevanceLanguage', langCode);
-    searchUrl.searchParams.set('safeSearch', 'strict');
-    searchUrl.searchParams.set('key', apiKey);
-    if (pageToken) searchUrl.searchParams.set('pageToken', pageToken);
+    const primary = await runYouTubeCandidateQuery({
+      apiKey,
+      query: searchQuery,
+      language,
+      level,
+      career,
+      skill,
+      careerId,
+      skillId,
+      videoDuration: 'long',
+      pageToken,
+    });
 
-    const searchResp = await fetch(searchUrl.toString());
-    ytQuotaUnitsUsed += 100;
-    if (!searchResp.ok) {
-      const errText = await searchResp.text();
-      throw new Error(`YouTube Data API error (${searchResp.status}): ${errText.slice(0, 200)}`);
-    }
+    const seen = new Set(primary.videos.map((v) => v.videoId));
+    let combined = [...primary.videos];
+    const targetLangCount = combined.filter((v) => v.language === language).length;
 
-    const searchData = (await searchResp.json()) as {
-      nextPageToken?: string;
-      items?: Array<{
-        id?: { videoId?: string };
-        snippet?: {
-          title?: string;
-          channelTitle?: string;
-          description?: string;
-          publishedAt?: string;
-          thumbnails?: { high?: { url?: string }; medium?: { url?: string }; default?: { url?: string } };
-        };
-      }>;
-    };
-
-    const items = (searchData.items || []).filter((item) => item.id?.videoId);
-    const ids = items.map((item) => item.id!.videoId!).join(',');
-
-    const detailsMap = new Map<
-      string,
-      { duration: string; durationSeconds: number; viewCount: number; likeCount: number; defaultAudioLanguage?: string; defaultLanguage?: string }
-    >();
-    if (ids) {
-      const detailsUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
-      detailsUrl.searchParams.set('part', 'contentDetails,snippet,statistics');
-      detailsUrl.searchParams.set('id', ids);
-      detailsUrl.searchParams.set('key', apiKey);
-      const detailsResp = await fetch(detailsUrl.toString());
-      ytQuotaUnitsUsed += 1;
-      if (detailsResp.ok) {
-        const detailsData = (await detailsResp.json()) as {
-          items?: Array<{
-            id: string;
-            contentDetails?: { duration?: string };
-            snippet?: { defaultAudioLanguage?: string; defaultLanguage?: string };
-            statistics?: { viewCount?: string; likeCount?: string };
-          }>;
-        };
-        for (const d of detailsData.items || []) {
-          detailsMap.set(d.id, {
-            duration: parseIsoDuration(d.contentDetails?.duration),
-            durationSeconds: parseIsoDurationSeconds(d.contentDetails?.duration),
-            viewCount: Number(d.statistics?.viewCount || 0),
-            likeCount: Number(d.statistics?.likeCount || 0),
-            defaultAudioLanguage: d.snippet?.defaultAudioLanguage,
-            defaultLanguage: d.snippet?.defaultLanguage,
-          });
+    // Fallback: if strict long-only returned too few results or very few Telugu/Hindi lessons, pull medium embeddable single videos
+    if (!pageToken && (combined.length < 3 || (language !== 'English' && targetLangCount < 2))) {
+      const fallbackQuery = `${rawTopic} tutorial in ${language}`.replace(/\bplaylist\b/gi, '').replace(/\s+/g, ' ').trim();
+      try {
+        const extra = await runYouTubeCandidateQuery({
+          apiKey,
+          query: fallbackQuery,
+          language,
+          level,
+          career,
+          skill,
+          careerId,
+          skillId,
+          videoDuration: 'medium',
+        });
+        for (const v of extra.videos) {
+          if (!seen.has(v.videoId)) {
+            seen.add(v.videoId);
+            combined.push(v);
+          }
         }
+      } catch {
+        // Keep primary embeddable candidates if fallback fails
       }
     }
 
-    // Build strict role/skill relevance token set so unrelated videos are dropped.
-    const stopWords = new Set(['full', 'course', 'tutorial', 'beginner', 'intermediate', 'advanced', 'learn', 'with', 'for', 'and', 'the', 'from', 'zero', 'hero', 'in', 'english', 'hindi', 'telugu', 'developer', 'engineer', 'guide']);
-    const relevanceTokens = `${career} ${skill} ${q}`
-      .toLowerCase()
-      .split(/[^a-z0-9+#.]+/)
-      .filter((tok) => tok.length >= 2 && !stopWords.has(tok));
+    let videos = combined.sort((a, b) => b.qualityScore - a.qualityScore).slice(0, 12);
 
-    let videos: RawVideoCandidate[] = items
-      .map((item) => {
-        const videoId = item.id!.videoId!;
-        const snippet = item.snippet || {};
-        const detail = detailsMap.get(videoId);
-        const title = snippet.title || 'Untitled Video';
-        const description = snippet.description || '';
-        const durationSeconds = detail?.durationSeconds || 0;
-        const viewCount = detail?.viewCount || 0;
-        const likeCount = detail?.likeCount || 0;
-        const lowerText = `${title} ${description}`.toLowerCase();
-
-        // Filter out shorts, trailers, and non-full-length videos (< 20 minutes).
-        if (/#shorts|\bshorts\b|\byoutube shorts\b/.test(lowerText)) return null;
-        if (durationSeconds > 0 && durationSeconds < 1200) return null;
-
-        // Require topical relevance to the student's target role / skill.
-        const matchedTokens = relevanceTokens.filter((tok) => lowerText.includes(tok));
-        if (relevanceTokens.length > 0 && matchedTokens.length === 0) return null;
-
-        const langInfo = detectLanguageMatch(
-          language,
-          title,
-          description,
-          detail?.defaultAudioLanguage,
-          detail?.defaultLanguage
-        );
-
-        // Transparent quality score emphasizing high views, high likes, full-course depth, and role match.
-        const viewScore = Math.min(40, Math.log10(Math.max(10, viewCount)) * 6.5);
-        const likeScore = Math.min(25, Math.log10(Math.max(1, likeCount)) * 6);
-        const likeRatio = viewCount > 0 ? Math.min(0.1, likeCount / viewCount) : 0;
-        const engagementScore = (likeRatio / 0.1) * 15;
-        const depthBonus = durationSeconds >= 3600 ? 10 : durationSeconds >= 1800 ? 7 : 4;
-        const relevanceScore = relevanceTokens.length > 0
-          ? Math.min(10, (matchedTokens.length / Math.min(relevanceTokens.length, 3)) * 10)
-          : 5;
-        const qualityScore = Math.round(viewScore + likeScore + engagementScore + depthBonus + relevanceScore);
-
-        return {
-          videoId,
-          title,
-          channelTitle: snippet.channelTitle || 'YouTube Channel',
-          description: description.slice(0, 260),
-          thumbnailUrl:
-            snippet.thumbnails?.high?.url ||
-            snippet.thumbnails?.medium?.url ||
-            snippet.thumbnails?.default?.url ||
-            '',
-          videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
-          publishedAt: snippet.publishedAt || '',
-          duration: detail?.duration || '',
-          durationSeconds,
-          viewCount,
-          likeCount,
-          qualityScore,
-          defaultAudioLanguage: detail?.defaultAudioLanguage,
-          defaultLanguage: detail?.defaultLanguage,
-          language: langInfo.language,
-          languageConfidence: langInfo.confidence,
-          careerId: careerId || '',
-          skillId: skillId || '',
-          level,
-          source: 'youtube_api' as const,
-        } as RawVideoCandidate;
-      })
-      .filter((v): v is RawVideoCandidate => v !== null)
-      .sort((a, b) => b.qualityScore - a.qualityScore)
-      .slice(0, 12);
-
-    // Optional Gemini metadata-only ranking (never fabricates videos)
+    // Optional Gemini metadata-only ranking (never fabricates video IDs)
     let aiRanked = false;
     if (ai && videos.length > 1) {
       try {
@@ -528,7 +608,7 @@ app.get('/api/youtube/search', ytLimiter, async (req: Request, res: Response) =>
         const ranked = await runManagedGeminiInteraction(ai, {
           tag: 'yt-rank',
           system_instruction:
-            'Rank real YouTube course metadata using only provided fields. Return JSON {"rankings":[{"videoId":"...","score":0-100,"reason":"short"}]} only.',
+            'Rank real YouTube course metadata using only provided fields. Prioritize exact target language matches and embeddable single-video tutorials. Return JSON {"rankings":[{"videoId":"...","score":0-100,"reason":"short"}]} only.',
           input: `Career="${career || 'Dev'}", Skill="${skill || rawTopic}", Level="${level}", Lang="${language}". Candidates:\n${JSON.stringify(rankingInput)}`,
           thinkingLevel: 'low',
           cacheTtlMs: 1000 * 60 * 60 * 3,
@@ -545,7 +625,11 @@ app.get('/api/youtube/search', ytLimiter, async (req: Request, res: Response) =>
               const r = scoreMap.get(v.videoId);
               return r ? { ...v, aiRankScore: Math.round(Math.max(0, Math.min(100, r.score))), aiReason: r.reason.slice(0, 140) } : v;
             })
-            .sort((a, b) => (b.aiRankScore ?? 0) * 0.6 + b.qualityScore * 0.4 - ((a.aiRankScore ?? 0) * 0.6 + a.qualityScore * 0.4));
+            .sort((a, b) => {
+              const aLang = a.language === language ? 25 : 0;
+              const bLang = b.language === language ? 25 : 0;
+              return ((b.aiRankScore ?? 0) * 0.5 + b.qualityScore * 0.5 + bLang) - ((a.aiRankScore ?? 0) * 0.5 + a.qualityScore * 0.5 + aLang);
+            });
           aiRanked = true;
         }
       } catch {
@@ -559,11 +643,11 @@ app.get('/api/youtube/search', ytLimiter, async (req: Request, res: Response) =>
       language,
       level,
       fullCourseOnly: true,
+      embeddableOnly: true,
       videos,
-      nextPageToken: searchData.nextPageToken || null,
+      nextPageToken: primary.nextPageToken,
       aiRanked,
       verifiedAt: new Date().toISOString(),
-      youtubeSearchUrl: directYouTubeLongUrl,
       quotaUnitsUsed: ytQuotaUnitsUsed,
     };
 
@@ -581,10 +665,116 @@ app.get('/api/youtube/search', ytLimiter, async (req: Request, res: Response) =>
       configured: true,
       query: searchQuery,
       videos: [],
-      youtubeSearchUrl: directYouTubeLongUrl,
     });
   } finally {
     ytInFlight.delete(cacheKey);
+  }
+});
+
+// Validate a single YouTube video ID for public embeddable playback inside NEXORA
+app.get('/api/youtube/validate', ytLimiter, async (req: Request, res: Response) => {
+  const videoId = String(req.query.videoId || '').trim();
+  if (!VALID_YT_ID_REGEX.test(videoId)) {
+    return res.status(400).json({ valid: false, embeddable: false, reason: 'Invalid single YouTube video ID format.' });
+  }
+  const apiKey = process.env.YOUTUBE_API_KEY;
+  if (!apiKey) {
+    return res.json({ valid: true, embeddable: true, unverified: true, videoId });
+  }
+  try {
+    const detailsUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
+    detailsUrl.searchParams.set('part', 'status,contentDetails,snippet');
+    detailsUrl.searchParams.set('id', videoId);
+    detailsUrl.searchParams.set('key', apiKey);
+    const resp = await fetch(detailsUrl.toString());
+    ytQuotaUnitsUsed += 1;
+    if (!resp.ok) return res.json({ valid: false, embeddable: false, reason: 'Could not verify video status.' });
+    const data = (await resp.json()) as {
+      items?: Array<{
+        id: string;
+        status?: { embeddable?: boolean; privacyStatus?: string };
+        contentDetails?: { duration?: string };
+        snippet?: { title?: string; channelTitle?: string; description?: string };
+      }>;
+    };
+    const item = data.items?.[0];
+    if (!item) {
+      return res.json({ valid: false, embeddable: false, reason: 'Video was removed or is unavailable.' });
+    }
+    const embeddable = item.status?.embeddable !== false;
+    const isPublic = item.status?.privacyStatus === 'public';
+    return res.json({
+      valid: embeddable && isPublic,
+      embeddable,
+      privacyStatus: item.status?.privacyStatus || 'unknown',
+      videoId,
+      title: item.snippet?.title,
+      channelTitle: item.snippet?.channelTitle,
+      duration: parseIsoDuration(item.contentDetails?.duration),
+      reason: !embeddable
+        ? 'Video owner disabled embedded playback.'
+        : !isPublic
+        ? 'Video is private or unlisted.'
+        : undefined,
+    });
+  } catch {
+    return res.status(502).json({ valid: false, embeddable: false, reason: 'Unable to validate video right now.' });
+  }
+});
+
+// Resolve an alternative verified, embeddable single YouTube video ID automatically when a lesson fails
+app.get('/api/youtube/resolve', ytLimiter, async (req: Request, res: Response) => {
+  const topic = String(req.query.topic || 'programming tutorial').trim().slice(0, 120);
+  const rawLang = String(req.query.language || 'English');
+  const language: 'English' | 'Hindi' | 'Telugu' =
+    rawLang === 'Hindi' || rawLang === 'Telugu' ? rawLang : 'English';
+  const excludeIds = new Set(
+    String(req.query.excludeIds || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+  );
+
+  // First check warm cache so auto-recovery costs zero YouTube quota!
+  const topicTokens = topic.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
+  for (const entry of ytCache.values()) {
+    const payload = entry.payload as { videos?: RawVideoCandidate[] } | undefined;
+    if (!Array.isArray(payload?.videos)) continue;
+    const match = payload.videos.find((v) => {
+      if (!VALID_YT_ID_REGEX.test(v.videoId) || excludeIds.has(v.videoId)) return false;
+      const titleLow = `${v.title} ${v.description}`.toLowerCase();
+      return topicTokens.length === 0 || topicTokens.some((tok) => titleLow.includes(tok));
+    });
+    if (match) {
+      return res.json({ found: true, cached: true, video: match });
+    }
+  }
+
+  const apiKey = process.env.YOUTUBE_API_KEY;
+  if (!apiKey || ytQuotaUnitsUsed >= YT_DAILY_QUOTA_LIMIT - 120) {
+    return res.json({ found: false, video: null, error: 'No cached alternative video available right now.' });
+  }
+
+  try {
+    const cleanQuery = `${topic} tutorial in ${language}`.replace(/\bplaylist\b/gi, '').trim();
+    const resQuery = await runYouTubeCandidateQuery({
+      apiKey,
+      query: cleanQuery,
+      language,
+      level: 'Beginner',
+      career: '',
+      skill: topic,
+      careerId: '',
+      skillId: '',
+      videoDuration: 'medium',
+    });
+    const pick = resQuery.videos.find((v) => VALID_YT_ID_REGEX.test(v.videoId) && !excludeIds.has(v.videoId));
+    if (pick) {
+      return res.json({ found: true, cached: false, video: pick });
+    }
+    return res.json({ found: false, video: null, error: 'No playable alternative video found for this topic.' });
+  } catch {
+    return res.status(502).json({ found: false, video: null, error: 'Video resolver temporarily unavailable.' });
   }
 });
 

@@ -17,6 +17,7 @@ import { findSkillAcrossCareers } from '../data/careers';
 import { YouTubePlayerModal, type PlayableVideo } from '../components/YouTubePlayerModal';
 import { YouTubeThumbnail } from '../components/YouTubeThumbnail';
 import { LiveRoadmapGraph } from '../components/LiveRoadmapGraph';
+import { normalizeVideoEntry } from '../lib/youtube';
 import type { VideoLanguage, YouTubeVideoItem } from '../types';
 
 const STAGE_META: Array<{
@@ -78,7 +79,6 @@ export function RoadmapsPage() {
   const [videosByKey, setVideosByKey] = useState<Record<string, YouTubeVideoItem[]>>({});
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
   const [vidMessage, setVidMessage] = useState<string | null>(null);
-  const [searchUrl, setSearchUrl] = useState<string | null>(null);
   const [activeVideo, setActiveVideo] = useState<PlayableVideo | null>(null);
   const [viewMode, setViewMode] = useState<'graph' | 'columns'>('graph');
 
@@ -122,9 +122,10 @@ export function RoadmapsPage() {
       .then((r) => r.json())
       .then((data) => {
         if (cancelled) return;
-        const list = Array.isArray(data.videos) ? (data.videos as YouTubeVideoItem[]) : [];
+        const list = (Array.isArray(data.videos) ? (data.videos as YouTubeVideoItem[]) : [])
+          .map((item) => normalizeVideoEntry(item))
+          .filter((v): v is YouTubeVideoItem => v !== null);
         setVideosByKey((prev) => ({ ...prev, [cacheKey]: list }));
-        setSearchUrl(data.youtubeSearchUrl || null);
         if (!data.configured && data.message) {
           setVidMessage(data.message);
         } else if (data.error) {
@@ -624,17 +625,14 @@ export function RoadmapsPage() {
                 ))
               ) : (
                 <div className="p-3 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  <p>{vidMessage || 'No full-length courses returned for this filter yet.'}</p>
-                  {searchUrl && (
-                    <a
-                      href={searchUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 mt-2 font-medium text-light-secondary dark:text-dark-secondary hover:underline"
-                    >
-                      Search on YouTube <ExternalLink className="w-3 h-3" />
-                    </a>
-                  )}
+                  <p>{vidMessage || 'No verified playable lesson returned for this filter yet.'}</p>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/academy?career=${selectedCareer.id}&skill=${activeSkill.id}&lang=${targetFetchLang}`)}
+                    className="inline-flex items-center gap-1 mt-2 font-medium text-light-secondary dark:text-dark-secondary hover:underline cursor-pointer"
+                  >
+                    Browse Verified Lessons in Academy <ArrowRight className="w-3 h-3" />
+                  </button>
                 </div>
               )}
             </div>
@@ -670,7 +668,6 @@ export function SkillLearningPage({ skillId }: { skillId: string }) {
   const [videos, setVideos] = useState<YouTubeVideoItem[]>([]);
   const [loadingVids, setLoadingVids] = useState(false);
   const [vidMessage, setVidMessage] = useState<string | null>(null);
-  const [searchUrl, setSearchUrl] = useState<string | null>(null);
   const [activeVideo, setActiveVideo] = useState<PlayableVideo | null>(null);
 
   useEffect(() => {
@@ -695,8 +692,10 @@ export function SkillLearningPage({ skillId }: { skillId: string }) {
       .then((r) => r.json())
       .then((data) => {
         if (!active) return;
-        setVideos(Array.isArray(data.videos) ? data.videos : []);
-        setSearchUrl(data.youtubeSearchUrl || null);
+        const cleanList = (Array.isArray(data.videos) ? (data.videos as YouTubeVideoItem[]) : [])
+          .map((item) => normalizeVideoEntry(item))
+          .filter((v): v is YouTubeVideoItem => v !== null);
+        setVideos(cleanList);
         if (!data.configured && data.message) {
           setVidMessage(data.message);
         } else if (data.error) {
@@ -922,24 +921,14 @@ export function SkillLearningPage({ skillId }: { skillId: string }) {
           </div>
         ) : (
           <div className="p-6 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            <p className="mb-3">{vidMessage || 'No live videos returned for this filter yet.'}</p>
+            <p className="mb-3">{vidMessage || 'No verified playable videos returned for this filter yet.'}</p>
             <div className="flex flex-wrap gap-3">
-              {searchUrl && (
-                <a
-                  href={searchUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-light-secondary dark:text-dark-secondary hover:underline"
-                >
-                  <Video className="w-3.5 h-3.5" /> Search directly on YouTube in {preferredLanguage}
-                </a>
-              )}
               <button
                 type="button"
                 onClick={() => navigate(`/academy?career=${career.id}&skill=${skill.id}&lang=${preferredLanguage}`)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-light-secondary dark:text-dark-secondary hover:underline cursor-pointer"
               >
-                Open full Academy filters <ArrowRight className="w-3.5 h-3.5" />
+                <Video className="w-3.5 h-3.5" /> Browse Verified Lessons in Academy <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>

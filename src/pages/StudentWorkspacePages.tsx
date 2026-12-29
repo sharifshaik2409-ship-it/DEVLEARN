@@ -351,7 +351,7 @@ export function SavedResourcesPage() {
                           onClick={() => setActiveVideo(v)}
                           className="text-violet-600 dark:text-fuchsia-300 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
                         >
-                          <Play className="w-3 h-3" /> Play in DEVLEARN
+                          <Play className="w-3 h-3" /> Play in NEXORA
                         </button>
                       </div>
                       <div className="flex items-center gap-3">

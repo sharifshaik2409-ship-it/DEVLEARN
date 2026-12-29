@@ -35,6 +35,7 @@ import {
   testConnection,
 } from '../lib/firebase';
 import { BASE_CAREERS } from '../data/careers';
+import { normalizeVideoEntry } from '../lib/youtube';
 import type {
   CareerRole,
   ProgressStatus,
@@ -63,6 +64,7 @@ export interface ActivityEntry {
 export interface CuratedVideoDoc {
   videoId: string;
   title: string;
+  description?: string;
   channelTitle: string;
   thumbnailUrl?: string;
   duration?: string;
@@ -304,7 +306,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const vidSnap = await getDocs(
         query(collection(db, 'curated_videos'), where('status', '==', 'approved'), limit(100))
       );
-      setCuratedVideos(vidSnap.docs.map((d) => d.data() as CuratedVideoDoc));
+      const validCurated = vidSnap.docs
+        .map((d): CuratedVideoDoc | null => {
+          const raw = d.data() as CuratedVideoDoc;
+          const normalized = normalizeVideoEntry(raw);
+          if (!normalized) return null;
+          return {
+            ...raw,
+            ...normalized,
+            language: raw.language || 'English',
+          };
+        })
+        .filter((v): v is CuratedVideoDoc => v !== null);
+      setCuratedVideos(validCurated);
     } catch {
       // Ignore when no approved videos exist
     }
@@ -381,14 +395,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     try {
       const vSnap = await getDocs(query(collection(db, 'saved_videos'), where('userId', '==', uid), limit(100)));
-      setSavedVideos(
-        vSnap.docs.map((d) => {
+      const normalizedSaved = vSnap.docs
+        .map((d) => {
           const x = d.data() as Record<string, unknown>;
-          return {
+          const base = {
             videoId: String(x.videoId || d.id),
             title: String(x.title || ''),
             channelTitle: String(x.channelTitle || ''),
-            description: '',
+            description: String(x.description || ''),
             thumbnailUrl: String(x.thumbnailUrl || ''),
             videoUrl: String(x.videoUrl || ''),
             publishedAt: String(x.publishedAt || ''),
@@ -398,18 +412,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             careerId: String(x.careerId || ''),
             skillId: String(x.skillId || ''),
             level: (x.level as 'Beginner' | 'Intermediate' | 'Advanced') || 'Beginner',
-            source: 'youtube_api',
-            ...(x.completed ? { aiReason: 'completed' } : {}),
-          } as YouTubeVideoItem & { completed?: boolean };
+            source: 'youtube_api' as const,
+            aiReason: x.completed ? 'completed' : '',
+          };
+          return normalizeVideoEntry(base) as (YouTubeVideoItem & { completed?: boolean }) | null;
         })
-      );
-      // Store completion flags nicely
-      setSavedVideos((prev) =>
-        prev.map((v, idx) => {
-          const raw = vSnap.docs[idx]?.data() as { completed?: boolean } | undefined;
-          return { ...v, aiReason: raw?.completed ? 'completed' : '' };
-        })
-      );
+        .filter((v): v is YouTubeVideoItem & { completed?: boolean } => v !== null);
+      setSavedVideos(normalizedSaved);
     } catch (err) {
       console.error('Saved videos load error:', err);
     }

@@ -76,17 +76,14 @@ declare global {
   }
 }
 
-const YOUTUBE_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
-const YOUTUBE_URL_ID_REGEX = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/;
+import {
+  extractSingleYouTubeVideoId,
+  getYouTubeEmbedUrl,
+  isDisallowedYouTubeUrl,
+  normalizeVideoEntry,
+} from '../lib/youtube';
 
-export function extractYouTubeVideoId(videoId?: string, videoUrl?: string): string | null {
-  if (videoId && YOUTUBE_ID_REGEX.test(videoId)) return videoId;
-  if (videoUrl) {
-    const match = videoUrl.match(YOUTUBE_URL_ID_REGEX);
-    if (match?.[1]) return match[1];
-  }
-  return null;
-}
+export const extractYouTubeVideoId = extractSingleYouTubeVideoId;
 
 let ytApiPromise: Promise<YTGlobal> | null = null;
 
@@ -227,16 +224,89 @@ export function YouTubePlayerModal({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showPlaylist, setShowPlaylist] = useState(false);
   const [useNativeEmbed, setUseNativeEmbed] = useState(false);
+  const [useStandardHost, setUseStandardHost] = useState(false);
+  const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
+  const [resolvingAlt, setResolvingAlt] = useState(false);
+  const [resolvedOverride, setResolvedOverride] = useState<PlayableVideo | null>(null);
+  const failedIdsRef = useRef<Set<string>>(new Set());
 
-  const resolvedVideoId = video ? extractYouTubeVideoId(video.videoId, video.videoUrl) : null;
+  const activeEntry = resolvedOverride || video;
+  const disallowedSource = activeEntry ? isDisallowedYouTubeUrl(activeEntry.videoUrl) : false;
+  const resolvedVideoId =
+    activeEntry && !disallowedSource
+      ? extractSingleYouTubeVideoId(activeEntry.videoId, activeEntry.videoUrl)
+      : null;
   const fallbackThumbUrl =
-    video?.thumbnailUrl || (resolvedVideoId ? `https://i.ytimg.com/vi/${resolvedVideoId}/hqdefault.jpg` : '');
-  const effectivePlaylist = playlist && playlist.length > 0 ? playlist : [];
-  const currentIndex = video
-    ? effectivePlaylist.findIndex((item) => item.videoId === video.videoId)
+    activeEntry?.thumbnailUrl || (resolvedVideoId ? `https://i.ytimg.com/vi/${resolvedVideoId}/hqdefault.jpg` : '');
+  const effectivePlaylist = (playlist && playlist.length > 0 ? playlist : []).filter(
+    (item) => Boolean(extractSingleYouTubeVideoId(item.videoId, item.videoUrl))
+  );
+  const currentIndex = activeEntry
+    ? effectivePlaylist.findIndex((item) => item.videoId === activeEntry.videoId)
     : -1;
   const canPrev = Boolean(onSelectVideo && currentIndex > 0);
   const canNext = Boolean(onSelectVideo && currentIndex >= 0 && currentIndex < effectivePlaylist.length - 1);
+
+  useEffect(() => {
+    setResolvedOverride(null);
+    setRecoveryNotice(null);
+    setUseStandardHost(false);
+    setUseNativeEmbed(false);
+    failedIdsRef.current.clear();
+  }, [video?.videoId, video?.videoUrl]);
+
+  const tryAutoRecover = useCallback(
+    async (badId: string | null, reason: string) => {
+      if (badId) failedIdsRef.current.add(badId);
+
+      // Step 1: Pick the next unfailed valid single video from the lesson playlist
+      const nextFromPlaylist = effectivePlaylist.find((item) => {
+        const vid = extractSingleYouTubeVideoId(item.videoId, item.videoUrl);
+        return Boolean(vid && !failedIdsRef.current.has(vid));
+      });
+      if (nextFromPlaylist) {
+        setRecoveryNotice(`${reason} Switched automatically to another verified lesson.`);
+        if (onSelectVideo) {
+          onSelectVideo(nextFromPlaylist);
+        } else {
+          setResolvedOverride(nextFromPlaylist);
+        }
+        return;
+      }
+
+      // Step 2: Ask NEXORA backend resolver for a verified embeddable single video ID
+      if (resolvingAlt) return;
+      setResolvingAlt(true);
+      setRecoveryNotice(`${reason} Searching for a verified playable lesson inside NEXORA...`);
+      try {
+        const topic = video?.title || 'programming tutorial';
+        const lang = video?.language === 'Hindi' || video?.language === 'Telugu' ? video.language : 'English';
+        const excludeIds = Array.from(failedIdsRef.current).join(',');
+        const resp = await fetch(
+          `/api/youtube/resolve?topic=${encodeURIComponent(topic)}&language=${encodeURIComponent(lang)}&excludeIds=${encodeURIComponent(excludeIds)}`
+        );
+        const data = await resp.json();
+        const normalized = data?.video ? normalizeVideoEntry(data.video as PlayableVideo) : null;
+        if (normalized && !failedIdsRef.current.has(normalized.videoId)) {
+          setResolvedOverride(normalized);
+          setRecoveryNotice(`Loaded verified replacement video: ${normalized.title}`);
+          setErrorMessage(null);
+          setStatus('loading');
+          return;
+        }
+        setStatus('error');
+        setErrorMessage(`${reason} No alternative playable video was found for this topic yet.`);
+        setRecoveryNotice(null);
+      } catch {
+        setStatus('error');
+        setErrorMessage(`${reason} Unable to load an alternative video right now.`);
+        setRecoveryNotice(null);
+      } finally {
+        setResolvingAlt(false);
+      }
+    },
+    [effectivePlaylist, onSelectVideo, resolvingAlt, video?.language, video?.title]
+  );
 
   useEffect(() => {
     onVideoEndedRef.current = onVideoEnded;
@@ -404,12 +474,16 @@ export function YouTubePlayerModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [video, onClose, togglePlayPause, skipBy, toggleMute, toggleFullscreen]);
 
-  // Initialize YouTube IFrame API player locked to website controls (youtube-nocookie.com)
+  // Initialize YouTube IFrame API player strictly with a validated single video ID
   useEffect(() => {
-    if (!video || !hostRef.current || useNativeEmbed) return;
-    if (!resolvedVideoId) {
-      setStatus('error');
-      setErrorMessage('This entry does not contain a valid embeddable YouTube video ID.');
+    if (!activeEntry || !hostRef.current || useNativeEmbed) return;
+    if (disallowedSource || !resolvedVideoId) {
+      const msg = disallowedSource
+        ? 'This lesson source was a search list or playlist rather than a single video ID.'
+        : 'This lesson does not have a valid single YouTube video ID.';
+      setStatus('loading');
+      setErrorMessage(msg);
+      void tryAutoRecover(activeEntry.videoId || null, msg);
       return;
     }
 
@@ -433,7 +507,7 @@ export function YouTubePlayerModal({
         playerRef.current = new YT.Player(mountTarget, {
           width: '100%',
           height: '100%',
-          host: 'https://www.youtube-nocookie.com',
+          host: useStandardHost ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com',
           videoId: resolvedVideoId,
           playerVars: {
             playsinline: 1,
@@ -498,17 +572,20 @@ export function YouTubePlayerModal({
             },
             onError: (event) => {
               if (cancelled) return;
-              setStatus('error');
-              setErrorMessage(
-                ERROR_MESSAGES[event.data] || 'Playback failed in the embedded player. Please select another video.'
-              );
+              const code = Number(event.data);
+              // Try standard youtube.com embed host once if privacy host rejects embed
+              if (!useStandardHost && (code === 101 || code === 150 || code === 5)) {
+                setUseStandardHost(true);
+                return;
+              }
+              const msg = ERROR_MESSAGES[code] || 'This video cannot be embedded inside NEXORA.';
+              void tryAutoRecover(resolvedVideoId, msg);
             },
           },
         });
       })
       .catch(() => {
         if (cancelled) return;
-        // Auto-fallback to direct youtube-nocookie.com iframe so mobile / slow networks still play in-site
         setUseNativeEmbed(true);
         setStatus('ready');
       });
@@ -527,7 +604,7 @@ export function YouTubePlayerModal({
         host.innerHTML = '';
       }
     };
-  }, [video, resolvedVideoId, useNativeEmbed]);
+  }, [activeEntry, resolvedVideoId, disallowedSource, useNativeEmbed, useStandardHost, tryAutoRecover]);
 
   // Poll current time & duration while player is active
   useEffect(() => {
@@ -577,10 +654,10 @@ export function YouTubePlayerModal({
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-[#121632]">
           <div className="min-w-0 pr-4">
-            <p className="text-sm font-semibold text-white truncate">{video.title}</p>
+            <p className="text-sm font-semibold text-white truncate">{activeEntry?.title || video.title}</p>
             <p className="text-[11px] text-slate-300 truncate">
-              {video.channelTitle}
-              {video.language ? ` · ${video.language}` : ''} · {statusLabel[status]} · In-site player
+              {activeEntry?.channelTitle || video.channelTitle}
+              {activeEntry?.language || video.language ? ` · ${activeEntry?.language || video.language}` : ''} · {statusLabel[status]} · In-site player
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -619,6 +696,19 @@ export function YouTubePlayerModal({
           </div>
         </div>
 
+        {recoveryNotice && (
+          <div className="px-4 py-2 bg-indigo-950/90 border-b border-indigo-400/30 text-[11px] text-indigo-100 flex items-center justify-between gap-2">
+            <span>{recoveryNotice}</span>
+            <button
+              type="button"
+              onClick={() => setRecoveryNotice(null)}
+              className="text-indigo-300 hover:text-white font-semibold cursor-pointer shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {/* Video Frame + Custom Controls Wrapper (supports fullscreen with controls intact) */}
         <div ref={playerContainerRef} className="flex flex-col bg-black flex-1 min-h-0">
           <div
@@ -627,9 +717,14 @@ export function YouTubePlayerModal({
           >
             {useNativeEmbed && resolvedVideoId ? (
               <iframe
-                key={`native-${resolvedVideoId}`}
-                src={`https://www.youtube-nocookie.com/embed/${resolvedVideoId}?playsinline=1&rel=0&modestbranding=1&autoplay=1&enablejsapi=1`}
-                title={video.title}
+                key={`native-${resolvedVideoId}-${useStandardHost ? 'std' : 'nc'}`}
+                src={getYouTubeEmbedUrl(resolvedVideoId, {
+                  useStandardHost,
+                  autoplay: true,
+                  controls: 1,
+                  origin: window.location.origin,
+                })}
+                title={activeEntry?.title || video.title}
                 className="w-full h-full border-0"
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                 referrerPolicy="strict-origin-when-cross-origin"
