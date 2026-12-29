@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Award, Calendar, CheckCircle2, Code2, Copy, Download, Link2, Trophy, X } from 'lucide-react';
+import { Award, Calendar, CheckCircle2, Code2, Copy, Download, Link2, Printer, Shield, Trophy, X } from 'lucide-react';
 
 export interface CertificateRecord {
   id?: string;
@@ -10,6 +10,8 @@ export interface CertificateRecord {
   domainName: string;
   certificateName: string;
   completionDate: string;
+  completionTimeIst?: string;
+  issueDateIst?: string;
   round1Score?: string;
   round2Score?: string;
   round3Score?: string;
@@ -17,6 +19,10 @@ export interface CertificateRecord {
   singleRoundQuestions?: number;
   verificationStatus: 'valid' | 'revoked';
   authorizedSignature: string;
+  issuingPlatform?: string;
+  achievementLevel?: string;
+  percentage?: number;
+  publicConsent?: boolean;
 }
 
 export function CertificateModal({
@@ -58,18 +64,44 @@ export function CertificateModal({
     certificate.singleRoundQuestions ||
     (certificate.certificateType === 'round_1' ? 20 : certificate.certificateType === 'round_2' ? 25 : 50);
 
+  const brandName = (certificate.issuingPlatform || 'DEVLEARN').toUpperCase();
+  const displayDate = certificate.issueDateIst || certificate.completionDate;
+
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(verifyUrl);
-      onToast('Verification link copied to clipboard.', 'success');
+      onToast('Official verification URL copied to clipboard.', 'success');
     } catch {
       onToast('Unable to copy link automatically.', 'info');
     }
   };
 
-  const handleDownloadPdf = () => {
-    onToast('In the print dialog, choose "Save as PDF" with Landscape layout.', 'info');
-    window.setTimeout(() => window.print(), 200);
+  const handleDownloadPdf = async () => {
+    try {
+      onToast('Generating official A4 landscape PDF with embedded QR code...', 'info');
+      const res = await fetch(`/api/certificates/${encodeURIComponent(certificate.certificateNumber)}/pdf`);
+      if (!res.ok) throw new Error('PDF generation failed');
+      const blob = await res.blob();
+      const cd = res.headers.get('content-disposition') || '';
+      const fnMatch = cd.match(/filename="([^"]+)"/i);
+      const fileName = fnMatch?.[1] || `${certificate.certificateNumber}.pdf`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      onToast(`Downloaded ${fileName}`, 'success');
+    } catch {
+      onToast('Falling back to browser print dialog — choose Save as PDF (Landscape).', 'info');
+      window.setTimeout(() => window.print(), 200);
+    }
+  };
+
+  const handlePrint = () => {
+    window.print();
   };
 
   return (
@@ -77,12 +109,28 @@ export function CertificateModal({
       <div className="w-full max-w-5xl space-y-4">
         {/* Action Bar (hidden on print) */}
         <div className="no-print flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#10142A] border border-white/15 text-white">
-          <div className="flex items-center gap-2 text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <Award className="w-4 h-4 text-amber-300" />
             <span>{certificate.certificateNumber}</span>
-            <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px]">
+            <span
+              className={`px-2 py-0.5 rounded border text-[10px] ${
+                certificate.verificationStatus === 'valid'
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                  : 'bg-orange-500/20 text-orange-300 border-orange-400/40'
+              }`}
+            >
               {certificate.verificationStatus === 'valid' ? 'Valid' : 'Revoked'}
             </span>
+            {certificate.achievementLevel && (
+              <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 text-[10px]">
+                {certificate.achievementLevel}
+              </span>
+            )}
+            {certificate.publicConsent === false && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-500/20 text-slate-300 border border-slate-400/30 text-[10px]">
+                <Shield className="w-2.5 h-2.5" /> Name Masked on Public QR
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -90,14 +138,21 @@ export function CertificateModal({
               onClick={handleCopy}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-semibold cursor-pointer"
             >
-              <Copy className="w-3.5 h-3.5" /> Copy Verify Link
+              <Copy className="w-3.5 h-3.5" /> Share Link
             </button>
             <button
               type="button"
-              onClick={handleDownloadPdf}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 text-xs font-semibold cursor-pointer"
+              onClick={handlePrint}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-semibold cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5" /> Download A4 Landscape PDF
+              <Printer className="w-3.5 h-3.5" /> Print
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDownloadPdf()}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 hover:brightness-110 text-xs font-semibold cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" /> Download PDF
             </button>
             <button
               type="button"
@@ -110,7 +165,7 @@ export function CertificateModal({
           </div>
         </div>
 
-        {/* Certificate Sheet (mirrors attached DEVLEARN certificates faithfully!) */}
+        {/* Certificate Sheet (preserves historical DEVLEARN certs; brands new certs as NEXORA) */}
         <div
           className="print-certificate-sheet relative bg-white text-[#0E1032] aspect-[297/210] w-full rounded-xl overflow-hidden shadow-[0_25px_80px_-20px_rgba(0,0,0,0.75)] select-text"
           style={{ minHeight: '420px' }}
@@ -149,12 +204,12 @@ export function CertificateModal({
                 <div className="inline-flex items-center gap-2">
                   <Code2 className="w-7 h-7 sm:w-8 sm:h-8 text-[#7C3AED]" />
                   <span className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
-                    <span className="text-[#0E1032]">DEV</span>
-                    <span className="text-[#7C3AED]">LEARN</span>
+                    <span className="text-[#0E1032]">{brandName.slice(0, 3)}</span>
+                    <span className="text-[#4F46E5]">{brandName.slice(3)}</span>
                   </span>
                 </div>
-                <p className="text-[10px] sm:text-xs font-semibold text-[#1E1E3F] tracking-wide">
-                  Learn · Practice · Test · Get Certified
+                <p className="text-[10px] sm:text-xs font-semibold text-[#1E1E3F] tracking-wide uppercase">
+                  {brandName === 'NEXORA' ? 'The Next Step Starts Here.' : 'Learn · Practice · Test · Get Certified'}
                 </p>
               </div>
 
@@ -175,13 +230,17 @@ export function CertificateModal({
             {/* Official Title */}
             <div className="space-y-1.5">
               <h2 className="font-display text-xl sm:text-3xl font-extrabold tracking-wide text-[#0E1032] leading-tight">
-                DEVLEARN
+                {brandName}
                 <span className="block text-base sm:text-2xl text-[#1D0F5B]">
                   SKILL ASSESSMENT CERTIFICATE
                 </span>
               </h2>
               <div className="inline-block px-7 py-1 bg-gradient-to-r from-[#B8891F] via-[#F2D16B] to-[#B8891F] text-[#0E1032] font-bold text-xs sm:text-sm rounded-sm shadow-sm">
-                {isFull ? 'Certificate of Completion' : 'Round Completion Certificate'}
+                {certificate.achievementLevel
+                  ? `${isFull ? 'Certificate of Completion' : 'Round Completion'} · ${certificate.achievementLevel}`
+                  : isFull
+                  ? 'Certificate of Completion'
+                  : 'Round Completion Certificate'}
               </div>
             </div>
 
@@ -200,8 +259,8 @@ export function CertificateModal({
               </div>
               <p className="text-[11px] sm:text-xs text-[#222544] pt-0.5">
                 {isFull
-                  ? 'for successfully completing all three levels of the DEVLEARN assessment in'
-                  : 'has successfully completed the assessment of an individual round on DEVLEARN.'}
+                  ? `for successfully completing all three levels of the ${brandName} assessment in`
+                  : `has successfully completed the assessment of an individual round on ${brandName}.`}
               </p>
             </div>
 
@@ -292,8 +351,8 @@ export function CertificateModal({
                 )}
                 <div className="text-[10px] leading-snug">
                   <p className="font-bold text-[#1B1259]">Verify Certificate</p>
-                  <p className="text-violet-700 flex items-center gap-1 font-mono">
-                    <Link2 className="w-2.5 h-2.5" /> devlearn.in/verify
+                  <p className="text-indigo-700 flex items-center gap-1 font-mono">
+                    <Link2 className="w-2.5 h-2.5" /> Scan QR or verify online
                   </p>
                 </div>
               </div>
@@ -302,8 +361,8 @@ export function CertificateModal({
                 <div className="flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-[#1B1259]" />
                   <div>
-                    <p className="text-[10px] text-slate-500">Completion Date</p>
-                    <p className="font-bold text-[#0E1032]">{certificate.completionDate}</p>
+                    <p className="text-[10px] text-slate-500">Issued On (IST)</p>
+                    <p className="font-bold text-[#0E1032]">{displayDate}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -324,7 +383,7 @@ export function CertificateModal({
                     {certificate.authorizedSignature || 'Sharif Shaik'}
                   </p>
                   <p className="text-[9px] text-slate-600 leading-tight">
-                    Founder &amp; Program Director · DEVLEARN
+                    Founder &amp; Program Director · {brandName}
                   </p>
                 </div>
               </div>

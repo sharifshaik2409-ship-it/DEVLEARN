@@ -65,6 +65,7 @@ export interface CuratedVideoDoc {
   title: string;
   channelTitle: string;
   thumbnailUrl?: string;
+  duration?: string;
   videoUrl: string;
   careerId: string;
   skillId: string;
@@ -82,6 +83,8 @@ interface IntegrationHealth {
 
 interface AppContextValue {
   theme: 'light' | 'dark';
+  themePreference: 'light' | 'dark' | 'system';
+  setThemePreference: (pref: 'light' | 'dark' | 'system') => void;
   toggleTheme: () => void;
   route: string;
   navigate: (path: string) => void;
@@ -123,10 +126,18 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const saved = localStorage.getItem('devlearn_theme_v2');
-    return saved === 'light' ? 'light' : 'dark';
+  const [themePreference, setThemePreferenceState] = useState<'light' | 'dark' | 'system'>(() => {
+    const saved = localStorage.getItem('nexora_theme_pref') || localStorage.getItem('devlearn_theme_v2');
+    if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+    return 'dark'; // Dark mode strictly default for new users
   });
+  const [systemDark, setSystemDark] = useState<boolean>(() =>
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : true
+  );
+  const theme: 'light' | 'dark' =
+    themePreference === 'system' ? (systemDark ? 'dark' : 'light') : themePreference;
   const [route, setRoute] = useState<string>(() => window.location.hash.slice(1) || '/');
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -154,13 +165,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
+    localStorage.setItem('nexora_theme_pref', themePreference);
     localStorage.setItem('devlearn_theme_v2', theme);
-  }, [theme]);
+  }, [theme, themePreference]);
+
+  const setThemePreference = useCallback((pref: 'light' | 'dark' | 'system') => {
+    setThemePreferenceState(pref);
+  }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  }, []);
+    setThemePreferenceState((prev) => {
+      const effective = prev === 'system' ? (systemDark ? 'dark' : 'light') : prev;
+      return effective === 'dark' ? 'light' : 'dark';
+    });
+  }, [systemDark]);
 
   const routeHistoryRef = React.useRef<string[]>([window.location.hash.slice(1) || '/']);
 
@@ -787,6 +814,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <AppContext.Provider
       value={{
         theme,
+        themePreference,
+        setThemePreference,
         toggleTheme,
         route,
         navigate,

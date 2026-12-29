@@ -525,7 +525,7 @@ export function BranchDetailsPage({ slug }: { slug: string }) {
             Recommended Full-Length YouTube Courses ({branch.shortName})
           </h2>
           <p className="text-xs text-slate-300 mt-1">
-            Launch DEVPATH Academy filtered for full-length tutorials in your preferred language.
+            Launch NEXORA Academy filtered for full-length tutorials in your preferred language.
           </p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

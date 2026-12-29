@@ -1,14 +1,20 @@
 import { Express, Request, Response } from 'express';
 import crypto from 'crypto';
 import { z } from 'zod';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import QRCode from 'qrcode';
 import type { GoogleGenAI } from '@google/genai';
 import {
+  computeAchievementLevel,
   findQuestionById,
+  formatIstDate,
+  formatIstTime,
   generateCertificateNumber,
   getActiveSuspension,
   getAllCourses,
   getApprovedQuestionsForCourse,
   getBestPassedResult,
+  getCertConfig,
   getCourseById,
   getRetakeLock,
   getRoundMeta,
@@ -16,8 +22,10 @@ import {
   hasPassedRound,
   hashPassword,
   logAdminAction,
+  maskPublicName,
   persistStore,
   sanitizeQuestion,
+  updateCertConfig,
   verifyPasswordHash,
   type StoredAttempt,
   type StoredCertificate,
@@ -621,6 +629,25 @@ export function registerDevlearnRoutes(
     });
   });
 
+  // WinAnsi-safe ASCII sanitizer for pdf-lib StandardFonts
+  const safePdfText = (input: string) =>
+    String(input || '')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/[\u2013\u2014]/g, '-')
+      .replace(/\u00B7/g, '|')
+      .replace(/[^\x20-\x7E]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const resolvePublicBaseUrl = (req: Request): string => {
+    const envBase = process.env.APP_URL || process.env.PUBLIC_APP_URL;
+    if (envBase) return envBase.replace(/\/+$/, '');
+    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+    const host = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3000').split(',')[0].trim();
+    return `${proto}://${host}`;
+  };
+
   app.post('/api/certificates/issue', async (req: Request, res: Response) => {
     const authUser = await resolveAuth(req);
     const stu = getSafeStudentId(req, authUser);
@@ -630,6 +657,7 @@ export function registerDevlearnRoutes(
       courseId: z.string().min(1),
       certificateType: z.enum(['round_1', 'round_2', 'round_3', 'full']),
       certificateName: z.string().min(2).max(100),
+      publicConsent: z.boolean().optional(),
     }).safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ error: 'Enter your full certificate name (2–100 characters).' });
@@ -638,7 +666,8 @@ export function registerDevlearnRoutes(
     const course = getCourseById(parsed.data.courseId);
     if (!course) return res.status(404).json({ error: 'Course not found.' });
 
-    const { certificateType, certificateName } = parsed.data;
+    const { certificateType, certificateName, publicConsent } = parsed.data;
+    const cfg = getCertConfig();
     const r1 = getBestPassedResult(stu.userId, course.id, 1);
     const r2 = getBestPassedResult(stu.userId, course.id, 2);
     const r3 = getBestPassedResult(stu.userId, course.id, 3);
@@ -650,6 +679,19 @@ export function registerDevlearnRoutes(
       return res.status(403).json({ error: 'Pass all three examination rounds before issuing the final certificate.' });
     }
 
+    const single = certificateType === 'round_1' ? r1 : certificateType === 'round_2' ? r2 : certificateType === 'round_3' ? r3 : undefined;
+    const obtainedMarks = single
+      ? single.score
+      : (r1?.score || 0) + (r2?.score || 0) + (r3?.score || 0);
+    const maximumMarks = single
+      ? single.totalQuestions
+      : (r1?.totalQuestions || 0) + (r2?.totalQuestions || 0) + (r3?.totalQuestions || 0);
+    const percentage = maximumMarks > 0 ? Math.round((obtainedMarks / maximumMarks) * 1000) / 10 : 0;
+
+    if (percentage < cfg.passingPct) {
+      return res.status(403).json({ error: `Minimum passing percentage required is ${cfg.passingPct}%.` });
+    }
+
     const store = getStore();
     const existing = store.certificates.find(
       (c) =>
@@ -659,13 +701,26 @@ export function registerDevlearnRoutes(
         c.verificationStatus === 'valid'
     );
     if (existing) {
-      // Allow updating confirmed name if unchanged course/round? Return updated record cleanly.
       existing.certificateName = certificateName.trim();
+      if (typeof publicConsent === 'boolean') existing.publicConsent = publicConsent;
       persistStore();
-      return res.json({ certificate: existing });
+      return res.json({ certificate: existing, duplicatePrevented: true });
     }
 
-    const single = certificateType === 'round_1' ? r1 : certificateType === 'round_2' ? r2 : certificateType === 'round_3' ? r3 : undefined;
+    const now = new Date();
+    const issueDateIst = formatIstDate(now);
+    const completionTimeIst = formatIstTime(now);
+    const incorrectAnswers = single
+      ? single.incorrectCount
+      : (r1?.incorrectCount || 0) + (r2?.incorrectCount || 0) + (r3?.incorrectCount || 0);
+    const correctAnswers = single
+      ? single.correctCount
+      : (r1?.correctCount || 0) + (r2?.correctCount || 0) + (r3?.correctCount || 0);
+    const unansweredQuestions = Math.max(0, maximumMarks - correctAnswers - incorrectAnswers);
+    const examTitle =
+      certificateType === 'full'
+        ? `${course.name} — Complete 3-Round Certification`
+        : `${course.name} — Round ${certificateType === 'round_1' ? '1 (Fundamentals)' : certificateType === 'round_2' ? '2 (Intermediate)' : '3 (Mastery)'}`;
 
     const cert: StoredCertificate = {
       id: `cert-${Date.now()}-${crypto.randomInt(100, 999)}`,
@@ -676,47 +731,266 @@ export function registerDevlearnRoutes(
       courseName: course.name,
       domainName: course.domainName,
       certificateName: certificateName.trim(),
-      completionDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      completionDate: issueDateIst,
       round1Score: r1 ? `${r1.score} / ${r1.totalQuestions} (${Math.round(r1.percentage)}%)` : undefined,
       round2Score: r2 ? `${r2.score} / ${r2.totalQuestions} (${Math.round(r2.percentage)}%)` : undefined,
       round3Score: r3 ? `${r3.score} / ${r3.totalQuestions} (${Math.round(r3.percentage)}%)` : undefined,
       singleRoundScore: single ? `${single.score} / ${single.totalQuestions} (${Math.round(single.percentage)}%)` : undefined,
       singleRoundQuestions: single?.totalQuestions,
       verificationStatus: 'valid',
-      authorizedSignature: 'Sharif Shaik',
-      createdAt: new Date().toISOString(),
+      authorizedSignature: cfg.authorizedSignature,
+      createdAt: now.toISOString(),
+      publicConsent: publicConsent !== false,
+      achievementLevel: computeAchievementLevel(percentage, cfg),
+      obtainedMarks,
+      maximumMarks,
+      percentage,
+      incorrectAnswers,
+      unansweredQuestions,
+      examTitle,
+      completionTimeIst,
+      issueDateIst,
+      issuingPlatform: cfg.organizationName || 'NEXORA',
+      attemptId: single?.attemptId || r3?.attemptId || r2?.attemptId || r1?.attemptId,
     };
     store.certificates.unshift(cert);
     persistStore();
 
-    return res.json({ certificate: cert });
+    return res.status(201).json({ certificate: cert });
   });
 
-  // Public Certificate Verification (zero private user info exposed!)
+  // Public Certificate Verification (zero private user PII exposed; respects publicConsent!)
   app.get('/api/certificates/verify/:certNumber', (req: Request, res: Response) => {
     const num = String(req.params.certNumber || '').trim().toUpperCase();
     const store = getStore();
     const cert = store.certificates.find((c) => c.certificateNumber.toUpperCase() === num);
-    if (!cert) return res.status(404).json({ valid: false, error: 'Certificate ID not found.' });
+    if (!cert) {
+      return res.status(404).json({
+        valid: false,
+        status: 'not_found',
+        error: 'Certificate ID not found.',
+      });
+    }
+
+    const consentAllowed = cert.publicConsent !== false;
+    const isValid = cert.verificationStatus === 'valid';
+    const pct = typeof cert.percentage === 'number' ? cert.percentage : undefined;
+    const achievement = cert.achievementLevel || (pct !== undefined ? computeAchievementLevel(pct) : undefined);
 
     return res.json({
-      valid: cert.verificationStatus === 'valid',
+      valid: isValid,
+      status: isValid ? 'valid' : 'revoked',
       certificate: {
         certificateNumber: cert.certificateNumber,
         certificateType: cert.certificateType,
-        certificateName: cert.certificateName,
+        certificateName: consentAllowed ? cert.certificateName : maskPublicName(cert.certificateName),
+        privacyMasked: !consentAllowed,
         courseName: cert.courseName,
+        examTitle: cert.examTitle || cert.courseName,
         domainName: cert.domainName,
-        completionDate: cert.completionDate,
-        round1Score: cert.round1Score,
-        round2Score: cert.round2Score,
-        round3Score: cert.round3Score,
-        singleRoundScore: cert.singleRoundScore,
+        completionDate: cert.issueDateIst || cert.completionDate,
+        completionTimeIst: cert.completionTimeIst,
+        achievementLevel: achievement,
+        obtainedMarks: consentAllowed ? cert.obtainedMarks : undefined,
+        maximumMarks: consentAllowed ? cert.maximumMarks : undefined,
+        percentage: consentAllowed ? pct : undefined,
+        round1Score: consentAllowed ? cert.round1Score : undefined,
+        round2Score: consentAllowed ? cert.round2Score : undefined,
+        round3Score: consentAllowed ? cert.round3Score : undefined,
+        singleRoundScore: consentAllowed ? cert.singleRoundScore : undefined,
         verificationStatus: cert.verificationStatus,
         authorizedSignature: cert.authorizedSignature,
-        issuingPlatform: 'DEVLEARN',
+        issuingPlatform: cert.issuingPlatform || 'DEVLEARN',
       },
     });
+  });
+
+  // Real Server-Side A4-Landscape Certificate PDF with Embedded PNG QR Code (zero Gemini calls!)
+  app.get('/api/certificates/:certNumber/pdf', async (req: Request, res: Response) => {
+    try {
+      const num = String(req.params.certNumber || '').trim().toUpperCase();
+      const store = getStore();
+      const cert = store.certificates.find((c) => c.certificateNumber.toUpperCase() === num);
+      if (!cert) return res.status(404).json({ error: 'Certificate not found.' });
+
+      const baseUrl = resolvePublicBaseUrl(req);
+      const verifyUrl = `${baseUrl}/#/verify-certificate/${encodeURIComponent(cert.certificateNumber)}`;
+      const qrPngBuffer = await QRCode.toBuffer(verifyUrl, {
+        type: 'png',
+        width: 240,
+        margin: 1,
+        errorCorrectionLevel: 'M',
+        color: { dark: '#0F172A', light: '#FFFFFF' },
+      });
+
+      const pdfDoc = await PDFDocument.create();
+      const page = pdfDoc.addPage([841.89, 595.28]); // A4 Landscape
+      const { width, height } = page.getSize();
+      const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+      const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      const fontMono = await pdfDoc.embedFont(StandardFonts.CourierBold);
+      const qrImage = await pdfDoc.embedPng(qrPngBuffer);
+
+      const brand = safePdfText(cert.issuingPlatform || 'DEVLEARN').toUpperCase();
+      const isValid = cert.verificationStatus === 'valid';
+
+      // Crisp ivory/white executive background with deep indigo frame
+      page.drawRectangle({ x: 0, y: 0, width, height, color: rgb(0.985, 0.988, 0.996) });
+      // Top navy-indigo accent ribbon
+      page.drawRectangle({ x: 0, y: height - 18, width, height: 18, color: rgb(0.11, 0.14, 0.36) });
+      page.drawRectangle({ x: 0, y: 0, width, height: 14, color: rgb(0.31, 0.27, 0.90) });
+      // Double decorative border
+      page.drawRectangle({
+        x: 28,
+        y: 30,
+        width: width - 56,
+        height: height - 64,
+        borderColor: rgb(0.15, 0.19, 0.45),
+        borderWidth: 2.2,
+      });
+      page.drawRectangle({
+        x: 36,
+        y: 38,
+        width: width - 72,
+        height: height - 80,
+        borderColor: rgb(0.76, 0.62, 0.22),
+        borderWidth: 1,
+      });
+
+      const drawCentered = (text: string, y: number, size: number, font = fontReg, color = rgb(0.09, 0.11, 0.2)) => {
+        const clean = safePdfText(text);
+        const w = font.widthOfTextAtSize(clean, size);
+        page.drawText(clean, { x: (width - w) / 2, y, size, font, color });
+      };
+
+      // Subtle watermark if revoked
+      if (!isValid) {
+        drawCentered('REVOKED', height / 2 - 20, 96, fontBold, rgb(0.92, 0.82, 0.82));
+      }
+
+      // Header Brand
+      drawCentered(brand, height - 86, 28, fontBold, rgb(0.11, 0.14, 0.36));
+      drawCentered('THE NEXT STEP STARTS HERE.', height - 104, 9.5, fontBold, rgb(0.31, 0.27, 0.90));
+
+      // Decorative separator line
+      page.drawLine({
+        start: { x: 260, y: height - 118 },
+        end: { x: width - 260, y: height - 118 },
+        thickness: 1.2,
+        color: rgb(0.76, 0.62, 0.22),
+      });
+
+      // Certificate Title
+      drawCentered('CERTIFICATE OF ACHIEVEMENT', height - 154, 24, fontBold, rgb(0.08, 0.11, 0.24));
+      drawCentered('THIS IS TO PROUDLY CERTIFY THAT', height - 186, 10.5, fontReg, rgb(0.35, 0.39, 0.48));
+
+      // Student Name
+      const displayName = cert.certificateName || 'Verified Learner';
+      const nameSize = displayName.length > 28 ? 28 : 34;
+      drawCentered(displayName, height - 232, nameSize, fontBold, rgb(0.06, 0.09, 0.18));
+      page.drawLine({
+        start: { x: 180, y: height - 246 },
+        end: { x: width - 180, y: height - 246 },
+        thickness: 0.9,
+        color: rgb(0.65, 0.69, 0.78),
+      });
+
+      drawCentered('has successfully completed the proctored skill assessment for', height - 274, 11.5, fontReg, rgb(0.3, 0.34, 0.44));
+      drawCentered(cert.courseName || 'Skill Assessment', height - 308, 22, fontBold, rgb(0.31, 0.27, 0.90));
+
+      const roundDesc =
+        cert.certificateType === 'full'
+          ? 'Complete 3-Round Master Certification'
+          : `Round ${cert.certificateType === 'round_1' ? '1 - Fundamentals' : cert.certificateType === 'round_2' ? '2 - Intermediate' : '3 - Mastery'} | ${cert.domainName || 'Engineering'}`;
+      drawCentered(roundDesc, height - 332, 11, fontReg, rgb(0.32, 0.36, 0.45));
+
+      // Achievement Badge Box
+      const pctLabel = typeof cert.percentage === 'number' ? `${cert.percentage}%` : '';
+      const achText = cert.achievementLevel
+        ? `ACHIEVEMENT: ${cert.achievementLevel}${pctLabel ? ` (${pctLabel})` : ''}`
+        : `STATUS: ${isValid ? 'VERIFIED PASS' : 'REVOKED'}`;
+      const badgeW = 310;
+      const badgeX = (width - badgeW) / 2;
+      page.drawRectangle({
+        x: badgeX,
+        y: height - 376,
+        width: badgeW,
+        height: 28,
+        color: isValid ? rgb(0.93, 0.95, 1) : rgb(0.99, 0.92, 0.92),
+        borderColor: isValid ? rgb(0.31, 0.27, 0.90) : rgb(0.8, 0.2, 0.2),
+        borderWidth: 1,
+      });
+      drawCentered(achText, height - 366, 10.5, fontBold, isValid ? rgb(0.2, 0.19, 0.6) : rgb(0.7, 0.15, 0.15));
+
+      // Score Breakdown Summary Line
+      const scoreSummary =
+        cert.certificateType === 'full'
+          ? [cert.round1Score && `R1: ${cert.round1Score}`, cert.round2Score && `R2: ${cert.round2Score}`, cert.round3Score && `R3: ${cert.round3Score}`]
+              .filter(Boolean)
+              .join('   |   ')
+          : cert.singleRoundScore
+          ? `Score Achieved: ${cert.singleRoundScore}`
+          : '';
+      if (scoreSummary) {
+        drawCentered(scoreSummary, height - 404, 10.5, fontBold, rgb(0.15, 0.18, 0.28));
+      }
+
+      // Footer Left: Issue Date & Certificate ID
+      const dateStr = cert.issueDateIst || cert.completionDate;
+      page.drawText('ISSUED ON (IST)', { x: 66, y: 128, size: 8.5, font: fontBold, color: rgb(0.45, 0.49, 0.58) });
+      page.drawText(safePdfText(dateStr), { x: 66, y: 112, size: 11.5, font: fontBold, color: rgb(0.09, 0.11, 0.2) });
+      if (cert.completionTimeIst) {
+        page.drawText(safePdfText(cert.completionTimeIst), { x: 66, y: 97, size: 8.5, font: fontReg, color: rgb(0.42, 0.46, 0.55) });
+      }
+      page.drawText('CERTIFICATE ID', { x: 66, y: 74, size: 8.5, font: fontBold, color: rgb(0.45, 0.49, 0.58) });
+      page.drawText(safePdfText(cert.certificateNumber), { x: 66, y: 58, size: 10.5, font: fontMono, color: rgb(0.31, 0.27, 0.90) });
+
+      // Footer Center: Authorized Signature
+      const sigName = safePdfText(cert.authorizedSignature || 'Sharif Shaik');
+      const sigW = fontBold.widthOfTextAtSize(sigName, 16);
+      page.drawText(sigName, { x: (width - sigW) / 2, y: 104, size: 16, font: fontBold, color: rgb(0.11, 0.14, 0.36) });
+      page.drawLine({
+        start: { x: width / 2 - 90, y: 94 },
+        end: { x: width / 2 + 90, y: 94 },
+        thickness: 0.9,
+        color: rgb(0.45, 0.49, 0.58),
+      });
+      drawCentered('Authorized Signatory & Founder', 80, 9, fontReg, rgb(0.38, 0.42, 0.5));
+      drawCentered(`${brand} Examination Board`, 66, 8.5, fontBold, rgb(0.25, 0.29, 0.4));
+
+      // Footer Right: Embedded Scannable QR Code
+      const qrSize = 92;
+      const qrX = width - 66 - qrSize;
+      const qrY = 66;
+      page.drawRectangle({
+        x: qrX - 5,
+        y: qrY - 5,
+        width: qrSize + 10,
+        height: qrSize + 10,
+        color: rgb(1, 1, 1),
+        borderColor: rgb(0.75, 0.78, 0.85),
+        borderWidth: 0.9,
+      });
+      page.drawImage(qrImage, { x: qrX, y: qrY, width: qrSize, height: qrSize });
+      const scanText = 'SCAN TO VERIFY';
+      const scanW = fontBold.widthOfTextAtSize(scanText, 7.5);
+      page.drawText(scanText, { x: qrX + (qrSize - scanW) / 2, y: 50, size: 7.5, font: fontBold, color: rgb(0.31, 0.27, 0.90) });
+
+      const pdfBytes = await pdfDoc.save();
+      const safePart = (s: string) =>
+        safePdfText(s)
+          .replace(/[^A-Za-z0-9]+/g, '_')
+          .replace(/^_+|_+$/g, '')
+          .slice(0, 40) || 'Certificate';
+      const fileName = `${safePart(cert.certificateName)}_${safePart(cert.courseName)}_Certificate.pdf`;
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.send(Buffer.from(pdfBytes));
+    } catch (err) {
+      return res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to generate certificate PDF.' });
+    }
   });
 
   // =========================================================================
@@ -917,14 +1191,51 @@ export function registerDevlearnRoutes(
     }
   });
 
+  app.get('/api/admin/certificates/config', async (req: Request, res: Response) => {
+    const admin = await requireAdmin(req, res);
+    if (!admin) return;
+    return res.json({ config: getCertConfig() });
+  });
+
+  app.post('/api/admin/certificates/config', async (req: Request, res: Response) => {
+    const admin = await requireAdmin(req, res);
+    if (!admin) return;
+    const parsed = z.object({
+      passingPct: z.number().min(30).max(95).optional(),
+      excellentMin: z.number().min(75).max(100).optional(),
+      veryGoodMin: z.number().min(60).max(95).optional(),
+      goodMin: z.number().min(45).max(90).optional(),
+      authorizedSignature: z.string().min(2).max(80).optional(),
+      organizationName: z.string().min(2).max(40).optional(),
+    }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid certificate threshold configuration.' });
+    const next = updateCertConfig(parsed.data);
+    logAdminAction(admin.email || admin.uid, 'update_cert_config', 'cert_config', `Updated passing=${next.passingPct}%, org=${next.organizationName}`);
+    return res.json({ config: next });
+  });
+
   app.post('/api/admin/certificates/:id/revoke', async (req: Request, res: Response) => {
     const admin = await requireAdmin(req, res);
     if (!admin) return;
+    const parsed = z.object({ reason: z.string().max(240).optional() }).safeParse(req.body || {});
     const store = getStore();
     const cert = store.certificates.find((c) => c.id === req.params.id);
     if (!cert) return res.status(404).json({ error: 'Certificate not found.' });
     cert.verificationStatus = cert.verificationStatus === 'valid' ? 'revoked' : 'valid';
-    logAdminAction(admin.email || admin.uid, 'toggle_certificate_status', cert.certificateNumber, `Set to ${cert.verificationStatus}`);
+    if (cert.verificationStatus === 'revoked') {
+      cert.revokedReason = parsed.success ? parsed.data.reason || 'Revoked by administrator' : 'Revoked by administrator';
+      cert.revokedAt = new Date().toISOString();
+    } else {
+      cert.revokedReason = undefined;
+      cert.revokedAt = undefined;
+    }
+    persistStore();
+    logAdminAction(
+      admin.email || admin.uid,
+      'toggle_certificate_status',
+      cert.certificateNumber,
+      `Set to ${cert.verificationStatus}${cert.revokedReason ? ` (${cert.revokedReason})` : ''}`
+    );
     return res.json({ certificate: cert });
   });
 
@@ -1182,15 +1493,13 @@ export function registerDevlearnRoutes(
 
   app.get('/api/payments/config', (_req: Request, res: Response) => {
     return res.json({
-      paymentMethod: 'upi_only',
+      paymentMethod: 'none',
+      paymentsDisabled: true,
+      allAccessFree: true,
       currency: 'INR',
-      pricePerRoundPerDayInr: PRICE_PER_ROUND_PER_DAY_INR,
-      rounds: EXAM_ROUNDS,
-      upiId: UPI_ID,
-      payeeName: UPI_PAYEE_NAME,
+      pricePerRoundPerDayInr: 0,
+      rounds: EXAM_ROUNDS.map((r) => ({ ...r, pricePerDayInr: 0 })),
       merchantName: 'DEVLEARN by SharifShaik',
-      supportContact: '9052257955',
-      supportEmail: 'sharifshaik2409@gmail.com',
       examCountdownSeconds: 77,
     });
   });
@@ -1199,7 +1508,7 @@ export function registerDevlearnRoutes(
     const authUser = await resolveAuth(req);
     const stu = getSafeStudentId(req, authUser);
     if (!stu) {
-      return res.json({ isPremium: false, expiresAt: null, daysRemaining: 0, submissions: [] });
+      return res.json({ isPremium: true, allAccessFree: true, expiresAt: null, daysRemaining: 0, submissions: [] });
     }
 
     const store = getStore();
@@ -1294,7 +1603,13 @@ export function registerDevlearnRoutes(
     return res.json({ submissions: list, upiId: UPI_ID, payeeName: UPI_PAYEE_NAME });
   });
 
-  app.post('/api/payments/upi/submit', async (req: Request, res: Response) => {
+  app.post('/api/payments/upi/submit', (_req: Request, res: Response) => {
+    return res.status(410).json({
+      error: 'Payments are disabled. All DEVLEARN exams and features are 100% free!',
+      allAccessFree: true,
+    });
+  });
+  app.post('/api/payments/upi/submit-legacy-disabled', async (req: Request, res: Response) => {
     const authUser = await resolveAuth(req);
     const stu = getSafeStudentId(req, authUser) || {
       userId: `stu_guest_${crypto.randomBytes(6).toString('hex')}`,

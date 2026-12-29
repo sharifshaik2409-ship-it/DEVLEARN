@@ -77,7 +77,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </button>
 
         <span className="inline-block mb-2 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-200">
-          Optional — Not Required to Use DEVLEARN
+          Optional — Not Required to Use NEXORA
         </span>
 
         <h1 className="font-display text-2xl font-bold tracking-tight mb-1">
@@ -203,184 +203,70 @@ interface PaymentStatus {
 }
 
 export function PricingPage() {
-  const { navigate, user, profile, getIdToken, showToast } = useApp();
-  const [status, setStatus] = useState<PaymentStatus | null>(null);
+  const { navigate } = useApp();
 
-  const refreshStatus = useCallback(async () => {
-    try {
-      const token = await getIdToken();
-      const stRes = await devlearnFetch('/api/payments/status', {
-        idToken: token,
-        studentName: profile?.displayName || user?.displayName || 'Guest Student',
-      });
-      if (stRes.ok) setStatus((await stRes.json()) as PaymentStatus);
-    } catch {
-      // ignore
-    }
-  }, [getIdToken, profile?.displayName, user?.displayName]);
-
-  useEffect(() => {
-    void refreshStatus();
-  }, [refreshStatus]);
-
-  const freeItems = [
-    'All 44 career pathways and live roadmaps',
-    'All 13 programming language guides',
-    'YouTube tutorial discovery (English, Hindi, Telugu)',
-    'Original resume library & builder (PDF + DOCX)',
-    'Skill progress tracking & Career Gap Analyzer',
+  const freeFeatures = [
+    'All 44 career pathways and interactive roadmaps',
+    'All 13 programming language guides & tutorials',
+    'All Round 1, Round 2 & Round 3 exams and certificates — ₹0',
+    'NEXORA 5X Project Accelerator (33 roles, 330 unique projects)',
+    'AI Interview Meeting Studio (voice & text practice)',
+    'Career Game Arena (32 games × 90 rounds = 2,880 challenges)',
+    'Resume library, builder (PDF + DOCX), and Career Gap Analyzer',
     'Optional Gmail sign-in & cookie auto-fill',
   ];
 
-  const examFeeItems = [
-    'Strictly for Round 1, Round 2 & Round 3 exams only',
-    '₹9 per round per day (e.g., 1 round × 1 day = ₹9)',
-    'Direct PhonePe QR scanner & UPI ID (no payment gateway setup)',
-    'Warning-first check — QR reveals after clicking "I am Genuine"',
-    'Backend check of 12-digit UTR or 23-char mixed Transaction ID',
-    '01:17 circular countdown timer launches immediately after check',
-  ];
-
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-400/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-amber-200 mb-3">
-            <Crown className="h-3.5 w-3.5" />
-            ₹9 / Round / Day · Direct UPI Only
-          </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-light-on-surface dark:text-white">
-            Exam Pass Pricing (Rounds 1, 2 &amp; 3)
-          </h1>
-          <p className="mt-2 text-sm text-light-on-surface-variant dark:text-slate-300">
-            Learning roadmaps, resume tools, and tutorials are free forever. Pay just{' '}
-            <strong className="text-amber-300">₹9 per round per day</strong> via direct PhonePe / UPI QR strictly for{' '}
-            <strong>Round 1, Round 2, and Round 3 exams</strong>. Sign-up is optional.
-          </p>
-        </div>
-
-        <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200">
-          <ShieldCheck className="h-4 w-4 shrink-0" />
-          <span>PhonePe / UPI Direct Verification</span>
-        </div>
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <div className="space-y-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-emerald-200">
+          <ShieldCheck className="h-3.5 w-3.5" /> 100% Free Forever
+        </span>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-light-on-surface dark:text-white">
+          Full Free Access for Every Student
+        </h1>
+        <p className="text-sm text-light-on-surface-variant dark:text-slate-300">
+          The payment system has been completely removed. Every course, roadmap, exam round, interview simulator, project lab, and game arena challenge is free with no charges or payment gates.
+        </p>
       </div>
 
-      {/* Free Learning + Exam Fee Breakdown */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="p-6 rounded-2xl bg-light-surface-container-low dark:bg-[#111632]/90 border border-light-outline-variant dark:border-white/10 flex flex-col">
-          <p className="text-xs text-slate-400 mb-1">Always Free</p>
-          <h2 className="font-display text-2xl font-bold text-light-on-surface dark:text-white mb-1">Learning Platform</h2>
-          <p className="font-mono text-4xl font-bold text-light-on-surface dark:text-white mb-5">
-            ₹0 <span className="text-xs font-normal text-slate-400">/ forever</span>
+      <div className="p-6 rounded-2xl bg-gradient-to-br from-[#1A1344] via-[#13183A] to-[#0C2138] border border-emerald-400/45 text-white space-y-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">All-Access Student Plan</p>
+            <h2 className="font-display text-2xl font-bold mt-0.5">Complete NEXORA Platform</h2>
+          </div>
+          <p className="font-mono text-4xl font-bold text-emerald-300">
+            ₹0 <span className="text-xs font-normal text-slate-200">/ forever</span>
           </p>
-          <ul className="space-y-2.5 text-sm text-light-on-surface-variant dark:text-slate-300 flex-1 mb-6">
-            {freeItems.map((i) => (
-              <li key={i} className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
-                <span>{i}</span>
-              </li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            onClick={() => navigate('/careers')}
-            className="w-full py-2.5 text-sm font-semibold border border-light-outline-variant dark:border-white/20 rounded-xl hover:bg-white/5 cursor-pointer"
-          >
-            Continue Free Learning
-          </button>
         </div>
 
-        <div className="p-6 rounded-2xl bg-gradient-to-br from-[#1A1344] via-[#13183A] to-[#0C2138] border border-violet-400/50 text-white shadow-[0_0_40px_-10px_rgba(139,92,246,0.6)] flex flex-col">
-          <p className="text-xs font-semibold uppercase tracking-wider text-amber-300 mb-1">Exams Only</p>
-          <h2 className="font-display text-2xl font-bold mb-1">Round 1, 2 &amp; 3 Exam Pass</h2>
-          <p className="font-mono text-4xl font-bold text-amber-300 mb-5">
-            ₹9 <span className="text-xs font-normal text-slate-200">/ round / day</span>
-          </p>
-          <ul className="space-y-2.5 text-sm text-slate-200 flex-1 mb-6">
-            {examFeeItems.map((i) => (
-              <li key={i} className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-amber-300 mt-0.5 shrink-0" />
-                <span>{i}</span>
-              </li>
-            ))}
-          </ul>
+        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-slate-100">
+          {freeFeatures.map((item) => (
+            <li key={item} className="flex items-start gap-2">
+              <Check className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex flex-wrap gap-3 pt-2">
           <button
             type="button"
             onClick={() => navigate('/assessments')}
-            className="w-full py-2.5 text-sm font-bold rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-fuchsia-500 text-[#140B29] hover:brightness-110 transition cursor-pointer"
+            className="px-5 py-2.5 text-sm font-bold rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer"
           >
-            Open Assessment Center →
+            Start Free Exams →
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/careers')}
+            className="px-5 py-2.5 text-sm font-semibold rounded-xl border border-white/25 text-white hover:bg-white/10 transition cursor-pointer"
+          >
+            Explore Career Roadmaps
           </button>
         </div>
       </div>
-
-      {/* Warning-First Direct PhonePe / UPI QR Payment Section */}
-      <div className="space-y-3">
-        <div>
-          <h2 className="font-display text-xl font-bold text-light-on-surface dark:text-white">
-            Pay via PhonePe / UPI Scanner (₹9 per Round per Day)
-          </h2>
-          <p className="text-xs text-light-on-surface-variant dark:text-slate-400">
-            Select Round 1, Round 2, or Round 3 below. Read the warning and click &ldquo;I am Genuine&rdquo; to unlock
-            the QR code and UPI ID, then submit your 12-digit UTR or 23-character Transaction ID to start the{' '}
-            <strong>01:17</strong> countdown timer.
-          </p>
-        </div>
-        <UpiPaymentSection
-          initialRounds={[1]}
-          initialDays={1}
-          onVerifiedLaunch={(res) => {
-            showToast('Payment reference verified! Launching 01:17 exam check-in...', 'success');
-            void refreshStatus();
-            navigate(
-              `/assessments?launch=1&ref=${encodeURIComponent(res.referenceId)}&rounds=${res.rounds.join(',')}`
-            );
-          }}
-        />
-      </div>
-
-      {/* Submitted UPI Verification History */}
-      {status && status.submissions.length > 0 && (
-        <div className="rounded-2xl border border-white/10 bg-[#121629]/85 p-5 space-y-3">
-          <h3 className="font-display text-sm font-bold text-white">Your UPI Verification History</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-300">
-              <thead className="border-b border-white/10 text-[11px] uppercase text-slate-400">
-                <tr>
-                  <th className="py-2 pr-4">Reference / Txn ID</th>
-                  <th className="py-2 pr-4">Rounds</th>
-                  <th className="py-2 pr-4">Amount</th>
-                  <th className="py-2 pr-4">Status</th>
-                  <th className="py-2">Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {status.submissions.map((s) => (
-                  <tr key={s.id}>
-                    <td className="py-2 pr-4 font-mono text-[11px]">{s.referenceId}</td>
-                    <td className="py-2 pr-4">{s.rounds.map((r) => `R${r}`).join(', ')} ({s.days}d)</td>
-                    <td className="py-2 pr-4 font-mono">₹{s.amountInr}</td>
-                    <td className="py-2 pr-4">
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                          s.status === 'approved'
-                            ? 'bg-emerald-500/20 text-emerald-300'
-                            : s.status === 'rejected_suspended'
-                            ? 'bg-rose-500/20 text-rose-300'
-                            : 'bg-amber-500/15 text-amber-200'
-                        }`}
-                      >
-                        {s.status.replace('_', ' ')}
-                      </span>
-                    </td>
-                    <td className="py-2">{new Date(s.submittedAt).toLocaleDateString('en-IN')}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
 
       <DeveloperCard />
     </div>
@@ -390,9 +276,9 @@ export function PricingPage() {
 export function AboutPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-6">
-      <h1 className="font-display text-3xl font-bold tracking-tight">About DEVLEARN &amp; Attribution</h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight">About NEXORA &amp; Attribution</h1>
       <p className="text-sm text-light-on-surface-variant dark:text-slate-300 leading-relaxed">
-        DEVLEARN is a unified career preparation platform developed by <strong>SharifShaik</strong> to help students
+        NEXORA is a unified career preparation platform developed by <strong>SharifShaik</strong> to help students
         choose a role, follow structured roadmaps, discover full-length tutorials in English, Hindi, or Telugu, craft
         ATS-readable resumes, take 3-round assessments, and earn QR-verifiable certificates.
       </p>
@@ -403,7 +289,7 @@ export function AboutPage() {
         <h2 className="font-display font-semibold text-base text-light-on-surface dark:text-white">
           Content Sources &amp; Security
         </h2>
-        <p>· All roadmap explanations, project ideas, resume samples, and interview answers in DEVLEARN are independently authored.</p>
+        <p>· All roadmap explanations, project ideas, resume samples, and interview answers in NEXORA are independently authored.</p>
         <p>
           · External structural references link directly to{' '}
           <a href="https://roadmap.sh/" target="_blank" rel="noopener noreferrer" className="text-cyan-400 hover:underline inline-flex items-center gap-0.5">
@@ -471,7 +357,7 @@ export function ContactPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-bold tracking-tight mb-2">Contact DEVLEARN</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight mb-2">Contact NEXORA</h1>
         <p className="text-sm text-light-on-surface-variant dark:text-slate-300">
           Reach out directly to developer <strong>{DEVELOPER_INFO.name}</strong> for support, UPI exam payment help,
           partnerships, or feedback.

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Bookmark, CheckCircle2, ExternalLink, Play, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { YouTubePlayerModal, type PlayableVideo } from '../components/YouTubePlayerModal';
+import { YouTubeThumbnail } from '../components/YouTubeThumbnail';
 import type { DifficultyLevel, VideoLanguage, YouTubeVideoItem } from '../types';
 
 function formatCompactCount(n?: number): string {
@@ -240,20 +241,30 @@ export function AcademyPage({ queryString }: { queryString?: string }) {
           <h2 className="font-display text-lg font-semibold mb-4">Admin-Verified Tutorials ({language})</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {approvedFallbacks.map((cv) => (
-              <div key={cv.videoId} className="p-5 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col">
-                <p className="text-xs text-emerald-700 dark:text-emerald-400 mb-1">
-                  Admin verified · {cv.language} · {cv.level}
-                </p>
-                <h3 className="font-semibold text-sm text-light-on-surface dark:text-dark-on-surface mb-1 line-clamp-2">{cv.title}</h3>
-                <p className="text-xs text-slate-500 mb-4">{cv.channelTitle}</p>
-                <div className="mt-auto flex items-center gap-4 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setActiveVideo(cv)}
-                    className="inline-flex items-center gap-1 font-medium text-light-secondary dark:text-dark-secondary hover:underline cursor-pointer"
-                  >
-                    <Play className="w-3.5 h-3.5" /> Play in DEVLEARN
-                  </button>
+              <div key={cv.videoId} className="rounded-xl overflow-hidden bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col">
+                <YouTubeThumbnail
+                  videoId={cv.videoId}
+                  videoUrl={cv.videoUrl}
+                  initialUrl={cv.thumbnailUrl}
+                  title={cv.title}
+                  duration={cv.duration}
+                  onClick={() => setActiveVideo(cv)}
+                />
+                <div className="p-4 flex-1 flex flex-col">
+                  <p className="text-xs text-emerald-700 dark:text-emerald-400 mb-1">
+                    Admin verified · {cv.language} · {cv.level}
+                  </p>
+                  <h3 className="font-semibold text-sm text-light-on-surface dark:text-dark-on-surface mb-1 line-clamp-2">{cv.title}</h3>
+                  <p className="text-xs text-slate-500 mb-4">{cv.channelTitle}</p>
+                  <div className="mt-auto flex items-center gap-4 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setActiveVideo(cv)}
+                      className="inline-flex items-center gap-1 font-medium text-light-secondary dark:text-dark-secondary hover:underline cursor-pointer"
+                    >
+                      <Play className="w-3.5 h-3.5" /> Play in NEXORA
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -279,26 +290,14 @@ export function AcademyPage({ queryString }: { queryString?: string }) {
                   key={video.videoId}
                   className="rounded-xl overflow-hidden bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col"
                 >
-                  <button
-                    type="button"
+                  <YouTubeThumbnail
+                    videoId={video.videoId}
+                    videoUrl={video.videoUrl}
+                    initialUrl={video.thumbnailUrl}
+                    title={video.title}
+                    duration={video.duration}
                     onClick={() => setActiveVideo(video)}
-                    className="relative group w-full aspect-video bg-slate-100 dark:bg-slate-900 overflow-hidden cursor-pointer"
-                    aria-label={`Play ${video.title}`}
-                  >
-                    {video.thumbnailUrl && (
-                      <img
-                        src={video.thumbnailUrl}
-                        alt={video.title}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
-                    )}
-                    <div className="absolute inset-0 bg-black/25 group-hover:bg-black/40 transition-colors flex items-center justify-center">
-                      <span className="w-11 h-11 rounded-full bg-white/95 text-slate-900 flex items-center justify-center">
-                        <Play className="w-4 h-4 ml-0.5" />
-                      </span>
-                    </div>
-                  </button>
+                  />
                   <div className="p-4 flex-1 flex flex-col">
                     <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1.5">
                       {video.language}
@@ -331,7 +330,7 @@ export function AcademyPage({ queryString }: { queryString?: string }) {
                           onClick={() => setActiveVideo(video)}
                           className="inline-flex items-center gap-1 font-semibold text-light-secondary dark:text-dark-secondary hover:underline cursor-pointer"
                         >
-                          <Play className="w-3.5 h-3.5" /> Play in DEVLEARN
+                          <Play className="w-3.5 h-3.5" /> Play in NEXORA
                         </button>
                       </div>
                       <div className="flex items-center gap-2">

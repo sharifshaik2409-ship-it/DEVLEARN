@@ -12,15 +12,16 @@ import {
   Compass,
   Crown,
   FileText,
+  Gamepad2,
   Home,
+  Layers,
   LayoutDashboard,
   LogOut,
   Menu,
-  Moon,
+  Mic,
   Rocket,
   Search,
   ShieldCheck,
-  Sun,
   Target,
   TrendingUp,
   Trophy,
@@ -28,11 +29,13 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { DeveloperCard } from './DeveloperCard';
+import { NexoraLogo } from './NexoraLogo';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 const STANDALONE_ROUTES = ['/login', '/register'];
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { route, navigate, goBack, theme, toggleTheme, user, profile, logout, toast } = useApp();
+  const { route, navigate, goBack, user, profile, logout, toast } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [hubOpen, setHubOpen] = useState(false);
@@ -67,6 +70,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const sidebarNav = [
     { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
     { label: '5X Projects', path: '/project-accelerator', icon: Rocket },
+    { label: 'Interview Studio', path: '/interview-studio', icon: Mic },
+    { label: 'MCQ & Aptitude', path: '/exams', icon: Target },
+    { label: 'Game Arena', path: '/game-arena', icon: Gamepad2 },
+    { label: 'DSA Universe', path: '/dsa-universe', icon: Layers },
     { label: 'My Courses', path: '/academy', icon: BookOpen },
     { label: 'My Assessments', path: '/assessments', icon: Trophy },
     { label: 'Certificates', path: '/verify-certificate', icon: Award },
@@ -77,6 +84,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const quickActions = [
     { label: 'AI Career Guide', path: '/assistant', icon: Bot, highlight: true },
+    { label: 'AI Interview Meeting', path: '/interview-studio', icon: Mic, highlight: false },
+    { label: 'MCQ & Aptitude Exams', path: '/exams', icon: Target, highlight: false },
+    { label: 'Career Game Arena', path: '/game-arena', icon: Gamepad2, highlight: false },
+    { label: 'DSA Visual Universe', path: '/dsa-universe', icon: Layers, highlight: false },
     { label: '5X Project Builder', path: '/project-accelerator', icon: Rocket, highlight: false },
     { label: 'Build Resume', path: '/resumes', icon: FileText, highlight: false },
     { label: 'Skill Gap Analysis', path: '/gap-analyzer', icon: Target, highlight: false },
@@ -84,7 +95,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
   ];
 
   const hubItems = [
-    { label: '5X Project Accelerator', path: '/project-accelerator', desc: '33 roles × 5 unique builds' },
+    { label: 'AI Interview Studio', path: '/interview-studio', desc: 'Voice 20–60m mock interviews' },
+    { label: 'MCQ & Aptitude Exams', path: '/exams', desc: '3 rounds + 500 Apt + 500 Verbal' },
+    { label: 'Career Game Arena', path: '/game-arena', desc: '32 playable skill games & XP' },
+    { label: 'DSA Visual Universe', path: '/dsa-universe', desc: '27 modules & 600-problem map' },
+    { label: '5X Project Accelerator', path: '/project-accelerator', desc: '33 roles × 10 unique builds' },
     { label: 'All Careers', path: '/careers', desc: '44+ tech & core roles' },
     { label: 'Languages', path: '/languages', desc: '13 programming tracks' },
     { label: 'Engineering Hub', path: '/engineering', desc: 'CSE, IT, ME, CE, EE & ECE' },
@@ -100,6 +115,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
   ];
 
   const isHubActive = [
+    '/interview-studio',
+    '/exams',
+    '/game-arena',
+    '/dsa-universe',
     '/project-accelerator',
     '/careers',
     '/languages',
@@ -119,6 +138,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     ...topNav,
     ...sidebarNav.filter((s) => !topNav.some((t) => t.path === s.path)),
     { label: '5X Projects', path: '/project-accelerator', icon: Rocket },
+    { label: 'Interview Studio', path: '/interview-studio', icon: Mic },
+    { label: 'Game Arena', path: '/game-arena', icon: Gamepad2 },
     { label: 'Careers', path: '/careers', icon: Briefcase },
     { label: 'Languages', path: '/languages', icon: Code2 },
     { label: 'Resumes', path: '/resumes', icon: FileText },
@@ -167,24 +188,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className="flex items-center gap-2.5 shrink-0 cursor-pointer whitespace-nowrap"
+                className="flex items-center shrink-0 cursor-pointer whitespace-nowrap"
               >
-                <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-fuchsia-500 via-violet-600 to-cyan-400 text-white inline-flex items-center justify-center shadow-[0_0_20px_rgba(168,85,247,0.55)]">
-                  <Code2 className="w-4 h-4" aria-hidden="true" />
-                </span>
-                <span className="font-headline text-lg font-bold tracking-tight text-light-on-surface dark:text-white">
-                  DEV<span className="devlearn-wordmark-accent">LEARN</span>
-                </span>
+                <NexoraLogo size="md" />
               </button>
             </div>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container dark:bg-white/[0.06] border border-light-outline-variant dark:border-violet-400/30 text-light-on-surface dark:text-white cursor-pointer"
-            >
-              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
+            <ThemeSwitcher compact />
           </div>
         </header>
         <main className="flex-1 flex items-center justify-center p-4">{children}</main>
@@ -201,14 +210,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="flex items-center gap-2.5 shrink-0 cursor-pointer group whitespace-nowrap md:w-[196px] lg:w-[220px]"
+            className="flex items-center shrink-0 cursor-pointer group whitespace-nowrap md:w-[196px] lg:w-[220px]"
           >
-            <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-fuchsia-500 via-violet-600 to-cyan-400 text-white inline-flex items-center justify-center shadow-[0_0_22px_-3px_rgba(192,132,252,0.75)] group-hover:scale-105 transition-transform">
-              <Code2 className="w-4 h-4" aria-hidden="true" />
-            </span>
-            <span className="font-headline text-xl font-bold tracking-tight text-light-on-surface dark:text-white">
-              DEV<span className="devlearn-wordmark-accent">LEARN</span>
-            </span>
+            <NexoraLogo size="md" showTagline={false} className="group-hover:opacity-95 transition-opacity" />
           </button>
 
           {/* Center Primary Nav */}
@@ -314,14 +318,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <span>Premium · ₹9/day</span>
             </button>
 
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container dark:bg-white/[0.06] border border-light-outline-variant dark:border-violet-400/25 text-light-on-surface dark:text-slate-200 hover:border-cyan-400 transition-colors cursor-pointer"
-            >
-              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
+            <ThemeSwitcher compact />
 
             {user ? (
               <button
@@ -578,10 +575,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <DeveloperCard compact />
                 <div className="text-xs text-light-on-surface-variant dark:text-[#A99ED0] lg:text-right">
-                  <p className="font-semibold text-light-on-surface dark:text-white">
-                    DEVLEARN · Learn. Practise. Prove. Get Certified.
+                  <p className="font-bold text-light-on-surface dark:text-white tracking-wide">
+                    NEXORA · THE NEXT STEP STARTS HERE.
                   </p>
-                  <p className="mt-0.5">© {new Date().getFullYear()} SharifShaik · Protected Platform</p>
+                  <p className="mt-0.5">© {new Date().getFullYear()} NEXORA · Protected Platform</p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3 border-t border-light-outline-variant dark:border-white/[0.08] text-xs font-medium text-light-on-surface-variant dark:text-[#A99ED0]">

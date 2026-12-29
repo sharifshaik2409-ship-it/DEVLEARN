@@ -90,9 +90,42 @@ export interface StoredCertificate {
   singleRoundScore?: string;
   singleRoundQuestions?: number;
   verificationStatus: 'valid' | 'revoked';
-  authorizedSignature: 'Sharif Shaik';
+  authorizedSignature: string;
   createdAt: string;
+  /** Optional fields populated on newly issued certificates (historical records untouched). */
+  publicConsent?: boolean;
+  achievementLevel?: string;
+  obtainedMarks?: number;
+  maximumMarks?: number;
+  percentage?: number;
+  incorrectAnswers?: number;
+  unansweredQuestions?: number;
+  examTitle?: string;
+  completionTimeIst?: string;
+  issueDateIst?: string;
+  issuingPlatform?: string;
+  attemptId?: string;
+  revokedReason?: string;
+  revokedAt?: string;
 }
+
+export interface CertThresholdConfig {
+  excellentMin: number;
+  veryGoodMin: number;
+  goodMin: number;
+  passingPct: number;
+  authorizedSignature: string;
+  organizationName: string;
+}
+
+export const DEFAULT_CERT_CONFIG: CertThresholdConfig = {
+  excellentMin: 90,
+  veryGoodMin: 80,
+  goodMin: 70,
+  passingPct: 60,
+  authorizedSignature: 'Sharif Shaik',
+  organizationName: 'NEXORA',
+};
 
 export interface StoredAdminAction {
   id: string;
@@ -214,6 +247,7 @@ interface StoreShape {
   upiSubmissions: StoredUpiSubmission[];
   premiumMembers: Record<string, StoredPremiumMembership>;
   adminCredential: AdminCredentialStore | null;
+  certConfig?: CertThresholdConfig;
 }
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -235,6 +269,7 @@ const DEFAULT_STORE: StoreShape = {
   upiSubmissions: [],
   premiumMembers: {},
   adminCredential: null,
+  certConfig: { ...DEFAULT_CERT_CONFIG },
 };
 
 let store: StoreShape = loadStore();
@@ -382,7 +417,51 @@ export function generateCertificateNumber(type: StoredCertificate['certificateTy
   const year = new Date().getFullYear();
   const tag = type === 'full' ? 'PSA' : type === 'round_1' ? 'R1' : type === 'round_2' ? 'R2' : 'R3';
   const rand = crypto.randomInt(10000, 99999);
-  return `DEVL-${tag}-${year}-${rand}`;
+  return `NXR-${tag}-${year}-${rand}`;
+}
+
+export function getCertConfig(): CertThresholdConfig {
+  return { ...DEFAULT_CERT_CONFIG, ...(store.certConfig || {}) };
+}
+
+export function updateCertConfig(patch: Partial<CertThresholdConfig>): CertThresholdConfig {
+  store.certConfig = { ...getCertConfig(), ...patch };
+  saveStore();
+  return store.certConfig;
+}
+
+export function computeAchievementLevel(percentage: number, config: CertThresholdConfig = getCertConfig()): string {
+  if (percentage >= config.excellentMin) return 'EXCELLENT';
+  if (percentage >= config.veryGoodMin) return 'VERY GOOD';
+  if (percentage >= config.goodMin) return 'GOOD';
+  return 'SUCCESSFULLY COMPLETED';
+}
+
+export function formatIstDate(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+}
+
+export function formatIstTime(date: Date = new Date()): string {
+  return `${new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).format(date)} IST`;
+}
+
+export function maskPublicName(fullName: string): string {
+  return String(fullName || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => (part.length <= 1 ? '*' : `${part[0]}${'*'.repeat(Math.max(2, Math.min(5, part.length - 1)))}`))
+    .join(' ');
 }
 
 export function logAdminAction(adminId: string, actionType: string, targetId: string, reason: string) {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { AppProvider, useApp } from './context/AppContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -10,14 +10,10 @@ import { devlearnFetch } from './lib/studentClient';
 import { HomePage } from './pages/HomePage';
 import { CareerDetailsPage, CareersPage } from './pages/CareersPage';
 import { LanguageDetailsPage, LanguagesPage } from './pages/LanguagesPage';
-import { RoadmapsPage, SkillLearningPage } from './pages/RoadmapsPage';
-import { AcademyPage } from './pages/AcademyPage';
-import { ResumeBuilderPage, ResumeLibraryPage } from './pages/ResumesPage';
 import { CompareCareersPage, InterviewsPage } from './pages/CompareAndInterviewPage';
 import { AssistantPage } from './pages/AssistantPage';
 import { DashboardPage, ProfilePage, ProgressPage, SavedResourcesPage } from './pages/StudentWorkspacePages';
 import { AboutPage, AuthPage, ContactPage, PricingPage } from './pages/AuthAndInfoPages';
-import { AdminPage } from './pages/AdminPage';
 import {
   BranchDetailsPage,
   EngineeringBranchesPage,
@@ -26,7 +22,6 @@ import {
   SkillsExplorerPage,
   TrendingSalariesPage,
 } from './pages/EngineeringHubPages';
-import { AssessmentCenterPage, VerifyCertificatePage } from './pages/AssessmentCenterPage';
 import {
   CareerGapAnalyzerPage,
   CareerPassportPage,
@@ -34,7 +29,34 @@ import {
   OpportunityMatcherPage,
   ProofOfSkillPage,
 } from './pages/CareerIntelligencePages';
-import { ProjectAcceleratorPage } from './pages/ProjectAcceleratorPage';
+
+const RoadmapsPage = lazy(() => import('./pages/RoadmapsPage').then((m) => ({ default: m.RoadmapsPage })));
+const SkillLearningPage = lazy(() => import('./pages/RoadmapsPage').then((m) => ({ default: m.SkillLearningPage })));
+const AcademyPage = lazy(() => import('./pages/AcademyPage').then((m) => ({ default: m.AcademyPage })));
+const ResumeLibraryPage = lazy(() => import('./pages/ResumesPage').then((m) => ({ default: m.ResumeLibraryPage })));
+const ResumeBuilderPage = lazy(() => import('./pages/ResumesPage').then((m) => ({ default: m.ResumeBuilderPage })));
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
+const AssessmentCenterPage = lazy(() => import('./pages/AssessmentCenterPage').then((m) => ({ default: m.AssessmentCenterPage })));
+const VerifyCertificatePage = lazy(() => import('./pages/AssessmentCenterPage').then((m) => ({ default: m.VerifyCertificatePage })));
+const ProjectAcceleratorPage = lazy(() => import('./pages/ProjectAcceleratorPage').then((m) => ({ default: m.ProjectAcceleratorPage })));
+const InterviewStudioPage = lazy(() => import('./pages/InterviewStudioPage').then((m) => ({ default: m.InterviewStudioPage })));
+const GameArenaPage = lazy(() => import('./pages/GameArenaPage').then((m) => ({ default: m.GameArenaPage })));
+const DsaUniversePage = lazy(() => import('./pages/DsaUniversePage').then((m) => ({ default: m.DsaUniversePage })));
+const ExamCenterPage = lazy(() => import('./pages/ExamCenterPage').then((m) => ({ default: m.ExamCenterPage })));
+
+function RouteFallback() {
+  return (
+    <div className="space-y-4 py-4 animate-pulse" aria-label="Loading page">
+      <div className="h-8 w-56 rounded-xl bg-white/10" />
+      <div className="h-36 rounded-2xl bg-white/5 border border-violet-400/20" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="h-28 rounded-2xl bg-white/5 border border-white/10" />
+        <div className="h-28 rounded-2xl bg-white/5 border border-white/10" />
+        <div className="h-28 rounded-2xl bg-white/5 border border-white/10" />
+      </div>
+    </div>
+  );
+}
 
 function AppRouter() {
   const { route, user, profile, progressMap, getIdToken } = useApp();
@@ -107,6 +129,18 @@ function AppRouter() {
     if (path.startsWith('/project-accelerator/')) {
       return <ProjectAcceleratorPage subPath={path.slice('/project-accelerator/'.length)} />;
     }
+    if (path === '/interview-studio' || path.startsWith('/interview-studio/')) {
+      return <InterviewStudioPage />;
+    }
+    if (path === '/game-arena' || path.startsWith('/game-arena/')) {
+      return <GameArenaPage />;
+    }
+    if (path === '/dsa-universe' || path.startsWith('/dsa-universe/')) {
+      return <DsaUniversePage />;
+    }
+    if (path === '/exams' || path.startsWith('/exams/')) {
+      return <ExamCenterPage />;
+    }
     return <HomePage />;
   };
 
@@ -119,7 +153,7 @@ function AppRouter() {
         exit={{ opacity: 0, y: -6 }}
         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
       >
-        {renderPage()}
+        <Suspense fallback={<RouteFallback />}>{renderPage()}</Suspense>
       </motion.div>
     </AnimatePresence>
   );

@@ -7,7 +7,7 @@ interface AdminOverview {
   learningSessions: Array<{ userId: string; userEmail: string; displayName: string; minutesSpent: number; lastRoute: string; skillsCompleted: number; updatedAt: string }>;
   suspensions: Array<{ id: string; userName: string; userEmail: string; courseName: string; round: number; reason: string; suspendedAt: string; suspensionUntil: string; isActive: boolean; liftedBy?: string }>;
   attempts: Array<{ id: string; userName: string; courseId: string; round: number; status: string; score?: number; totalQuestions: number; violationCount: number }>;
-  certificates: Array<{ id: string; certificateNumber: string; certificateName: string; courseName: string; certificateType: string; completionDate: string; verificationStatus: 'valid' | 'revoked' }>;
+  certificates: Array<{ id: string; certificateNumber: string; certificateName: string; courseName: string; certificateType: string; completionDate: string; verificationStatus: 'valid' | 'revoked'; achievementLevel?: string; percentage?: number; issuingPlatform?: string }>;
   courses: Array<{ id: string; name: string; category: string; domainName: string; round1PassMarks: number; round2PassMarks: number; round3PassMarks: number }>;
   customQuestions: Array<{ id: string; courseId: string; round: number; topic: string; questionText: string; approvalStatus: string }>;
   adminActions: Array<{ id: string; adminId: string; actionType: string; targetId: string; reason: string; occurredAt: string }>;
@@ -48,6 +48,19 @@ export function AdminPage() {
   const [aiRound, setAiRound] = useState<1 | 2 | 3>(1);
   const [generatingAi, setGeneratingAi] = useState(false);
 
+  // Certificate Search, Filter & Threshold Config
+  const [certQuery, setCertQuery] = useState('');
+  const [certStatusFilter, setCertStatusFilter] = useState<'all' | 'valid' | 'revoked'>('all');
+  const [certConfig, setCertConfig] = useState({
+    passingPct: 60,
+    excellentMin: 90,
+    veryGoodMin: 80,
+    goodMin: 70,
+    authorizedSignature: 'Sharif Shaik',
+    organizationName: 'NEXORA',
+  });
+  const [savingCertCfg, setSavingCertCfg] = useState(false);
+
   const authHeaders = useCallback(async () => {
     const h: Record<string, string> = { 'Content-Type': 'application/json' };
     if (adminToken) {
@@ -65,6 +78,11 @@ export function AdminPage() {
     const res = await fetch('/api/admin/overview', { headers: h });
     if (res.ok) {
       setOverview(await res.json());
+    }
+    const cfgRes = await fetch('/api/admin/certificates/config', { headers: h });
+    if (cfgRes.ok) {
+      const cfgData = await cfgRes.json();
+      if (cfgData.config) setCertConfig(cfgData.config);
     }
   }, [authHeaders]);
 
@@ -155,7 +173,7 @@ export function AdminPage() {
     const res = await fetch(`/api/admin/suspensions/${id}/remove`, {
       method: 'POST',
       headers: h,
-      body: JSON.stringify({ reason: 'Manually lifted via DEVLEARN Admin Dashboard' }),
+      body: JSON.stringify({ reason: 'Manually lifted via NEXORA Admin Dashboard' }),
     });
     if (res.ok) {
       showToast('Suspension removed.', 'success');
@@ -214,10 +232,36 @@ export function AdminPage() {
 
   const toggleCertRevoke = async (id: string) => {
     const h = await authHeaders();
-    const res = await fetch(`/api/admin/certificates/${id}/revoke`, { method: 'POST', headers: h });
+    const res = await fetch(`/api/admin/certificates/${id}/revoke`, {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({ reason: 'Toggled via NEXORA Admin Dashboard' }),
+    });
     if (res.ok) {
       showToast('Updated certificate verification status.', 'info');
       await loadOverview();
+    }
+  };
+
+  const saveCertConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingCertCfg(true);
+    try {
+      const h = await authHeaders();
+      const res = await fetch('/api/admin/certificates/config', {
+        method: 'POST',
+        headers: h,
+        body: JSON.stringify(certConfig),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to save settings');
+      if (data.config) setCertConfig(data.config);
+      showToast('Certificate thresholds saved!', 'success');
+      await loadOverview();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to save settings.', 'error');
+    } finally {
+      setSavingCertCfg(false);
     }
   };
 
@@ -245,7 +289,7 @@ export function AdminPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold flex items-center gap-2">
-            <ShieldCheck className="w-6 h-6 text-emerald-400" /> DEVLEARN Admin Dashboard
+            <ShieldCheck className="w-6 h-6 text-emerald-400" /> NEXORA Admin Dashboard
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
             Track learners, study times, skills, exam suspensions, AI draft MCQs, and issued certificates.
@@ -442,21 +486,167 @@ export function AdminPage() {
       )}
 
       {tab === 'certs' && (
-        <div className="space-y-2">
-          {(overview?.certificates || []).map((c) => (
-            <div key={c.id} className="p-4 rounded-xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div>
-                <p className="font-bold">{c.certificateName} — {c.courseName} ({c.certificateType})</p>
-                <p className="font-mono text-slate-400">{c.certificateNumber} · {c.completionDate}</p>
-              </div>
-              <button type="button" onClick={() => void toggleCertRevoke(c.id)} className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${c.verificationStatus === 'valid' ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}`}>
-                {c.verificationStatus === 'valid' ? 'Revoke' : 'Restore'}
+        <div className="space-y-5">
+          {/* Configurable Certificate Rules */}
+          <form
+            onSubmit={saveCertConfig}
+            className="p-5 rounded-2xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10 space-y-3 text-xs"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-sm font-bold flex items-center gap-2">
+                <Award className="w-4 h-4 text-amber-400" /> Certificate Issuance Rules &amp; Thresholds
+              </h3>
+              <button
+                type="submit"
+                disabled={savingCertCfg}
+                className="px-4 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer disabled:opacity-60"
+              >
+                {savingCertCfg ? 'Saving...' : 'Save Settings'}
               </button>
             </div>
-          ))}
-          {(!overview?.certificates || overview.certificates.length === 0) && (
-            <p className="text-xs text-slate-400 p-6 text-center rounded-xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10">No certificates issued yet.</p>
-          )}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+              <label className="block">
+                <span className="text-[11px] text-slate-400 block mb-1">Passing %</span>
+                <input
+                  type="number"
+                  min={30}
+                  max={95}
+                  value={certConfig.passingPct}
+                  onChange={(e) => setCertConfig((p) => ({ ...p, passingPct: Number(e.target.value) }))}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-black/25 border border-white/15 font-mono"
+                />
+              </label>
+              <label className="block">
+                <span className="text-[11px] text-slate-400 block mb-1">Good Min %</span>
+                <input
+                  type="number"
+                  min={45}
+                  max={90}
+                  value={certConfig.goodMin}
+                  onChange={(e) => setCertConfig((p) => ({ ...p, goodMin: Number(e.target.value) }))}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-black/25 border border-white/15 font-mono"
+                />
+              </label>
+              <label className="block">
+                <span className="text-[11px] text-slate-400 block mb-1">Very Good %</span>
+                <input
+                  type="number"
+                  min={60}
+                  max={95}
+                  value={certConfig.veryGoodMin}
+                  onChange={(e) => setCertConfig((p) => ({ ...p, veryGoodMin: Number(e.target.value) }))}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-black/25 border border-white/15 font-mono"
+                />
+              </label>
+              <label className="block">
+                <span className="text-[11px] text-slate-400 block mb-1">Excellent %</span>
+                <input
+                  type="number"
+                  min={75}
+                  max={100}
+                  value={certConfig.excellentMin}
+                  onChange={(e) => setCertConfig((p) => ({ ...p, excellentMin: Number(e.target.value) }))}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-black/25 border border-white/15 font-mono"
+                />
+              </label>
+              <label className="block">
+                <span className="text-[11px] text-slate-400 block mb-1">Signatory</span>
+                <input
+                  type="text"
+                  value={certConfig.authorizedSignature}
+                  onChange={(e) => setCertConfig((p) => ({ ...p, authorizedSignature: e.target.value }))}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-black/25 border border-white/15"
+                />
+              </label>
+              <label className="block">
+                <span className="text-[11px] text-slate-400 block mb-1">Issuing Brand</span>
+                <input
+                  type="text"
+                  value={certConfig.organizationName}
+                  onChange={(e) => setCertConfig((p) => ({ ...p, organizationName: e.target.value }))}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-black/25 border border-white/15"
+                />
+              </label>
+            </div>
+          </form>
+
+          {/* Search & Status Filter */}
+          <div className="flex flex-wrap gap-2 items-center">
+            <input
+              type="text"
+              value={certQuery}
+              onChange={(e) => setCertQuery(e.target.value)}
+              placeholder="Search by Certificate ID, student, or course..."
+              className="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/15 text-xs"
+            />
+            {(['all', 'valid', 'revoked'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setCertStatusFilter(st)}
+                className={`px-3 py-2 rounded-xl text-xs font-semibold capitalize cursor-pointer border ${
+                  certStatusFilter === st
+                    ? 'bg-indigo-600 border-indigo-500 text-white'
+                    : 'bg-light-surface-container-low dark:bg-[#110A2B] border-white/10 text-slate-400'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            {(overview?.certificates || [])
+              .filter((c) => {
+                if (certStatusFilter !== 'all' && c.verificationStatus !== certStatusFilter) return false;
+                const q = certQuery.trim().toLowerCase();
+                if (!q) return true;
+                return `${c.certificateNumber} ${c.certificateName} ${c.courseName}`.toLowerCase().includes(q);
+              })
+              .map((c) => (
+                <div key={c.id} className="p-4 rounded-xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div>
+                    <p className="font-bold">
+                      {c.certificateName} — {c.courseName} ({c.certificateType})
+                      {c.achievementLevel && (
+                        <span className="ml-2 px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px] font-mono">
+                          {c.achievementLevel}
+                        </span>
+                      )}
+                    </p>
+                    <p className="font-mono text-slate-400">
+                      {c.certificateNumber} · {c.completionDate} · {c.issuingPlatform || 'DEVLEARN'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={`/api/certificates/${encodeURIComponent(c.certificateNumber)}/pdf`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-lg bg-white/10 text-slate-200 font-semibold hover:bg-white/20"
+                    >
+                      PDF
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => void toggleCertRevoke(c.id)}
+                      className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
+                        c.verificationStatus === 'valid'
+                          ? 'bg-orange-500/20 text-orange-300'
+                          : 'bg-emerald-500/20 text-emerald-300'
+                      }`}
+                    >
+                      {c.verificationStatus === 'valid' ? 'Revoke' : 'Restore'}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            {(!overview?.certificates || overview.certificates.length === 0) && (
+              <p className="text-xs text-slate-400 p-6 text-center rounded-xl bg-light-surface-container-low dark:bg-[#110A2B] border border-white/10">
+                No certificates issued yet.
+              </p>
+            )}
+          </div>
         </div>
       )}
 

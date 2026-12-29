@@ -49,6 +49,7 @@ interface YTGlobal {
     options: {
       width?: string | number;
       height?: string | number;
+      host?: string;
       videoId: string;
       playerVars?: Record<string, string | number>;
       events?: {
@@ -105,7 +106,7 @@ function loadYouTubeIframeAPI(): Promise<YTGlobal> {
     const timeoutId = window.setTimeout(() => {
       ytApiPromise = null;
       reject(new Error('YouTube player script timed out.'));
-    }, 12000);
+    }, 7000);
 
     window.onYouTubeIframeAPIReady = () => {
       window.clearTimeout(timeoutId);
@@ -150,8 +151,8 @@ const ERROR_MESSAGES: Record<number, string> = {
   2: 'This video ID is invalid or malformed.',
   5: 'This video cannot be played inside the embedded player.',
   100: 'This video is unavailable or has been removed.',
-  101: 'This video cannot be embedded inside DEVLEARN. Please skip to another course video below.',
-  150: 'This video cannot be embedded inside DEVLEARN. Please skip to another course video below.',
+  101: 'This video cannot be embedded inside NEXORA. Please skip to another course video below.',
+  150: 'This video cannot be embedded inside NEXORA. Please skip to another course video below.',
 };
 
 const QUALITY_LABELS: Record<string, string> = {
@@ -225,8 +226,11 @@ export function YouTubePlayerModal({
   const [availableQualities, setAvailableQualities] = useState<string[]>([]);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showPlaylist, setShowPlaylist] = useState(false);
+  const [useNativeEmbed, setUseNativeEmbed] = useState(false);
 
   const resolvedVideoId = video ? extractYouTubeVideoId(video.videoId, video.videoUrl) : null;
+  const fallbackThumbUrl =
+    video?.thumbnailUrl || (resolvedVideoId ? `https://i.ytimg.com/vi/${resolvedVideoId}/hqdefault.jpg` : '');
   const effectivePlaylist = playlist && playlist.length > 0 ? playlist : [];
   const currentIndex = video
     ? effectivePlaylist.findIndex((item) => item.videoId === video.videoId)
@@ -368,7 +372,7 @@ export function YouTubePlayerModal({
     if (canNext && onSelectVideo) onSelectVideo(effectivePlaylist[currentIndex + 1]);
   }, [canNext, onSelectVideo, effectivePlaylist, currentIndex]);
 
-  // Keyboard shortcuts strictly inside the DEVLEARN player
+  // Keyboard shortcuts strictly inside the NEXORA player
   useEffect(() => {
     if (!video) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -400,9 +404,9 @@ export function YouTubePlayerModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [video, onClose, togglePlayPause, skipBy, toggleMute, toggleFullscreen]);
 
-  // Initialize YouTube IFrame API player locked to website controls
+  // Initialize YouTube IFrame API player locked to website controls (youtube-nocookie.com)
   useEffect(() => {
-    if (!video || !hostRef.current) return;
+    if (!video || !hostRef.current || useNativeEmbed) return;
     if (!resolvedVideoId) {
       setStatus('error');
       setErrorMessage('This entry does not contain a valid embeddable YouTube video ID.');
@@ -429,6 +433,7 @@ export function YouTubePlayerModal({
         playerRef.current = new YT.Player(mountTarget, {
           width: '100%',
           height: '100%',
+          host: 'https://www.youtube-nocookie.com',
           videoId: resolvedVideoId,
           playerVars: {
             playsinline: 1,
@@ -501,12 +506,11 @@ export function YouTubePlayerModal({
           },
         });
       })
-      .catch((err: unknown) => {
+      .catch(() => {
         if (cancelled) return;
-        setStatus('error');
-        setErrorMessage(
-          err instanceof Error ? err.message : 'Unable to load the video player right now.'
-        );
+        // Auto-fallback to direct youtube-nocookie.com iframe so mobile / slow networks still play in-site
+        setUseNativeEmbed(true);
+        setStatus('ready');
       });
 
     return () => {
@@ -523,7 +527,7 @@ export function YouTubePlayerModal({
         host.innerHTML = '';
       }
     };
-  }, [video, resolvedVideoId]);
+  }, [video, resolvedVideoId, useNativeEmbed]);
 
   // Poll current time & duration while player is active
   useEffect(() => {
@@ -580,6 +584,16 @@ export function YouTubePlayerModal({
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            {resolvedVideoId && (
+              <button
+                type="button"
+                onClick={() => setUseNativeEmbed((prev) => !prev)}
+                className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10 cursor-pointer"
+                title="Switch between custom NEXORA controls and native YouTube embed controls (recommended if mobile playback pauses)"
+              >
+                {useNativeEmbed ? 'Custom Controls' : 'Native Controls'}
+              </button>
+            )}
             {effectivePlaylist.length > 1 && onSelectVideo && (
               <button
                 type="button"
@@ -611,54 +625,90 @@ export function YouTubePlayerModal({
             className="relative aspect-video bg-black w-full overflow-hidden select-none"
             onContextMenu={(e) => e.preventDefault()}
           >
-            <div ref={hostRef} className="w-full h-full pointer-events-none" />
+            {useNativeEmbed && resolvedVideoId ? (
+              <iframe
+                key={`native-${resolvedVideoId}`}
+                src={`https://www.youtube-nocookie.com/embed/${resolvedVideoId}?playsinline=1&rel=0&modestbranding=1&autoplay=1&enablejsapi=1`}
+                title={video.title}
+                className="w-full h-full border-0"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            ) : (
+              <>
+                <div ref={hostRef} className="w-full h-full pointer-events-none" />
 
-            {/* Transparent click shield: lets user Play/Pause inside website & prevents navigating away to YouTube */}
-            {status !== 'error' && status !== 'loading' && (
-              <button
-                type="button"
-                onClick={togglePlayPause}
-                aria-label={status === 'playing' ? 'Pause video' : 'Play video'}
-                className="absolute inset-0 z-10 w-full h-full bg-transparent cursor-pointer focus:outline-none group"
-              >
-                {(status === 'paused' || status === 'ended') && (
-                  <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-violet-600/90 text-white shadow-2xl border border-white/25 transition group-hover:scale-105">
-                    <Play className="w-7 h-7 ml-1 fill-white" />
-                  </span>
-                )}
-              </button>
-            )}
-
-            {status === 'loading' && (
-              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-black/95 text-slate-200 text-xs pointer-events-none">
-                <Loader2 className="w-6 h-6 animate-spin text-violet-400" />
-                <span>Loading video player...</span>
-              </div>
-            )}
-
-            {status === 'buffering' && (
-              <div className="absolute inset-0 z-15 flex items-center justify-center pointer-events-none">
-                <Loader2 className="w-8 h-8 animate-spin text-cyan-300 drop-shadow" />
-              </div>
-            )}
-
-            {status === 'error' && (
-              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#090C1B] px-6 text-center text-slate-200">
-                <p className="text-sm font-medium max-w-md">{errorMessage}</p>
-                {canNext && (
+                {/* Transparent click shield: lets user Play/Pause inside website & prevents navigating away to YouTube */}
+                {status !== 'error' && status !== 'loading' && (
                   <button
                     type="button"
-                    onClick={selectNextVideo}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-gradient-to-r from-violet-600 to-cyan-500 text-white rounded-xl cursor-pointer hover:brightness-110"
+                    onClick={togglePlayPause}
+                    aria-label={status === 'playing' ? 'Pause video' : 'Play video'}
+                    className="absolute inset-0 z-10 w-full h-full bg-transparent cursor-pointer focus:outline-none group"
                   >
-                    Skip to Next Video <SkipForward className="w-3.5 h-3.5" />
+                    {(status === 'paused' || status === 'ended') && (
+                      <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-violet-600/90 text-white shadow-2xl border border-white/25 transition group-hover:scale-105">
+                        <Play className="w-7 h-7 ml-1 fill-white" />
+                      </span>
+                    )}
                   </button>
                 )}
-              </div>
+
+                {status === 'loading' && (
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-black text-slate-200 text-xs pointer-events-none">
+                    {fallbackThumbUrl && (
+                      <img
+                        src={fallbackThumbUrl}
+                        alt={video.title}
+                        referrerPolicy="no-referrer"
+                        className="absolute inset-0 w-full h-full object-cover opacity-35"
+                      />
+                    )}
+                    <Loader2 className="relative w-7 h-7 animate-spin text-violet-300" />
+                    <span className="relative font-semibold drop-shadow">Loading in-site player...</span>
+                  </div>
+                )}
+
+                {status === 'buffering' && (
+                  <div className="absolute inset-0 z-15 flex items-center justify-center pointer-events-none">
+                    <Loader2 className="w-8 h-8 animate-spin text-cyan-300 drop-shadow" />
+                  </div>
+                )}
+
+                {status === 'error' && (
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#090C1B] px-6 text-center text-slate-200">
+                    <p className="text-sm font-medium max-w-md">{errorMessage}</p>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      {resolvedVideoId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setErrorMessage(null);
+                            setUseNativeEmbed(true);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold border border-cyan-400/50 bg-cyan-500/15 text-cyan-100 rounded-xl cursor-pointer hover:bg-cyan-500/25"
+                        >
+                          Try Direct Embed
+                        </button>
+                      )}
+                      {canNext && (
+                        <button
+                          type="button"
+                          onClick={selectNextVideo}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-gradient-to-r from-violet-600 to-cyan-500 text-white rounded-xl cursor-pointer hover:brightness-110"
+                        >
+                          Skip to Next Video <SkipForward className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
-          {/* Custom DEVLEARN Control Bar (Play, Pause, Skip -10/+10, Prev/Next, Seek, Volume, Speed, Quality, Fullscreen) */}
+          {/* Custom NEXORA Control Bar (Play, Pause, Skip -10/+10, Prev/Next, Seek, Volume, Speed, Quality, Fullscreen) */}
           <div className="bg-[#0B0E20] border-t border-white/10 px-3 sm:px-4 py-2.5 space-y-2">
             {/* Interactive Progress / Seek Bar */}
             <div className="flex items-center gap-2.5">
@@ -864,7 +914,7 @@ export function YouTubePlayerModal({
         {showPlaylist && effectivePlaylist.length > 1 && onSelectVideo && (
           <div className="max-h-48 overflow-y-auto border-t border-white/10 bg-[#0F132A] p-3 space-y-1.5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1 mb-1">
-              Select a Video Available on DEVLEARN
+              Select a Video Available on NEXORA
             </p>
             {effectivePlaylist.map((item, idx) => {
               const active = item.videoId === video.videoId;

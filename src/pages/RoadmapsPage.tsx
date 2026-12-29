@@ -15,6 +15,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { findSkillAcrossCareers } from '../data/careers';
 import { YouTubePlayerModal, type PlayableVideo } from '../components/YouTubePlayerModal';
+import { YouTubeThumbnail } from '../components/YouTubeThumbnail';
 import { LiveRoadmapGraph } from '../components/LiveRoadmapGraph';
 import type { VideoLanguage, YouTubeVideoItem } from '../types';
 
@@ -303,6 +304,60 @@ export function RoadmapsPage() {
         </div>
       </section>
 
+      {/* Roadmap Progress Dashboard */}
+      {(() => {
+        const inProgressCount = selectedCareer.roadmap.filter(
+          (s) => progressMap[s.id]?.status === 'in_progress'
+        ).length;
+        const remainingCount = Math.max(0, totalCount - doneCount - inProgressCount);
+        const currentMilestone =
+          selectedCareer.roadmap.find((s) => progressMap[s.id]?.status === 'in_progress') ||
+          selectedCareer.roadmap.find((s) => progressMap[s.id]?.status !== 'completed') ||
+          selectedCareer.roadmap[selectedCareer.roadmap.length - 1];
+        return (
+          <section className="rounded-2xl border border-light-outline-variant dark:border-violet-400/25 bg-white dark:bg-[#10142D]/95 p-4 sm:p-5 shadow-sm">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+              <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] px-3.5 py-2.5">
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total Milestones</p>
+                <p className="font-display text-xl font-bold tabular-nums text-slate-900 dark:text-white">{totalCount}</p>
+              </div>
+              <div className="rounded-xl border border-emerald-200 dark:border-emerald-400/30 bg-emerald-50/70 dark:bg-emerald-500/10 px-3.5 py-2.5">
+                <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">Completed</p>
+                <p className="font-display text-xl font-bold tabular-nums text-emerald-700 dark:text-emerald-200">{doneCount}</p>
+              </div>
+              <div className="rounded-xl border border-indigo-200 dark:border-violet-400/30 bg-indigo-50/70 dark:bg-violet-500/10 px-3.5 py-2.5">
+                <p className="text-[11px] font-medium text-indigo-700 dark:text-violet-300">In Progress</p>
+                <p className="font-display text-xl font-bold tabular-nums text-indigo-700 dark:text-violet-200">{inProgressCount}</p>
+              </div>
+              <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] px-3.5 py-2.5">
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Remaining</p>
+                <p className="font-display text-xl font-bold tabular-nums text-slate-900 dark:text-white">{remainingCount}</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-1.5">
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
+                Journey Progress · <span className="font-mono text-indigo-600 dark:text-cyan-300 tabular-nums">{pct}%</span>
+              </span>
+              {currentMilestone && (
+                <button
+                  type="button"
+                  onClick={() => setActiveSkillId(currentMilestone.id)}
+                  className="text-indigo-600 dark:text-cyan-300 font-medium hover:underline cursor-pointer truncate max-w-full"
+                >
+                  Next Milestone: {currentMilestone.title} →
+                </button>
+              )}
+            </div>
+            <div className="h-2.5 w-full rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-indigo-600 via-blue-500 to-emerald-500 transition-all duration-700 ease-out"
+                style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
+              />
+            </div>
+          </section>
+        );
+      })()}
+
       {/* Sign-In First Banner to Persist Progress */}
       {!user && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-400/40 bg-gradient-to-r from-cyan-950/60 via-[#101835] to-violet-950/60 px-5 py-3.5 text-white">
@@ -324,21 +379,25 @@ export function RoadmapsPage() {
 
       {/* View Mode Switcher: Live Motion Graph vs 3-Stage Columns */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-white/15 bg-[#110A2B] p-1">
+        <div className="inline-flex rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-[#110A2B] p-1">
           <button
             type="button"
             onClick={() => setViewMode('graph')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              viewMode === 'graph' ? 'bg-violet-600 text-white shadow' : 'text-slate-300 hover:text-white'
+              viewMode === 'graph'
+                ? 'bg-indigo-600 dark:bg-violet-600 text-white shadow'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            Live Motion Graph (roadmap.sh)
+            Animated Roadmap Path
           </button>
           <button
             type="button"
             onClick={() => setViewMode('columns')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              viewMode === 'columns' ? 'bg-violet-600 text-white shadow' : 'text-slate-300 hover:text-white'
+              viewMode === 'columns'
+                ? 'bg-indigo-600 dark:bg-violet-600 text-white shadow'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             3-Stage Columns
@@ -348,7 +407,7 @@ export function RoadmapsPage() {
           href={selectedCareer.roadmapShUrl || 'https://roadmap.sh/'}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300 hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 dark:text-cyan-300 hover:underline"
         >
           View Official roadmap.sh Reference <ExternalLink className="w-3.5 h-3.5" />
         </a>
@@ -787,18 +846,28 @@ export function SkillLearningPage({ skillId }: { skillId: string }) {
         {adminCurated.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             {adminCurated.map((cv) => (
-              <div key={cv.videoId} className="p-4 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
-                <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mb-1">Admin-verified · {cv.language}</p>
-                <p className="text-sm font-semibold line-clamp-2 mb-1">{cv.title}</p>
-                <p className="text-xs text-slate-500 mb-3">{cv.channelTitle}</p>
-                <div className="flex items-center gap-3 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setActiveVideo(cv)}
-                    className="font-medium text-light-secondary dark:text-dark-secondary hover:underline inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Play className="w-3 h-3" /> Play in DEVLEARN
-                  </button>
+              <div key={cv.videoId} className="rounded-xl overflow-hidden bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col">
+                <YouTubeThumbnail
+                  videoId={cv.videoId}
+                  videoUrl={cv.videoUrl}
+                  initialUrl={cv.thumbnailUrl}
+                  title={cv.title}
+                  duration={cv.duration}
+                  onClick={() => setActiveVideo(cv)}
+                />
+                <div className="p-4 flex-1 flex flex-col">
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mb-1">Admin-verified · {cv.language}</p>
+                  <p className="text-sm font-semibold line-clamp-2 mb-1">{cv.title}</p>
+                  <p className="text-xs text-slate-500 mb-3">{cv.channelTitle}</p>
+                  <div className="mt-auto flex items-center gap-3 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setActiveVideo(cv)}
+                      className="font-medium text-light-secondary dark:text-dark-secondary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Play className="w-3 h-3" /> Play in NEXORA
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -815,14 +884,14 @@ export function SkillLearningPage({ skillId }: { skillId: string }) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {videos.slice(0, 6).map((vid) => (
               <div key={vid.videoId} className="rounded-xl overflow-hidden bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col">
-                {vid.thumbnailUrl && (
-                  <img
-                    src={vid.thumbnailUrl}
-                    alt={vid.title}
-                    referrerPolicy="no-referrer"
-                    className="w-full aspect-video object-cover bg-slate-100 dark:bg-slate-900"
-                  />
-                )}
+                <YouTubeThumbnail
+                  videoId={vid.videoId}
+                  videoUrl={vid.videoUrl}
+                  initialUrl={vid.thumbnailUrl}
+                  title={vid.title}
+                  duration={vid.duration}
+                  onClick={() => setActiveVideo(vid)}
+                />
                 <div className="p-4 flex-1 flex flex-col">
                   <p className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1">
                     {vid.language} · {vid.duration || vid.level}
@@ -836,7 +905,7 @@ export function SkillLearningPage({ skillId }: { skillId: string }) {
                         onClick={() => setActiveVideo(vid)}
                         className="text-xs font-semibold text-light-secondary dark:text-dark-secondary hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Play className="w-3 h-3" /> Play in DEVLEARN
+                        <Play className="w-3 h-3" /> Play in NEXORA
                       </button>
                     </div>
                     <button

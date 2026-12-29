@@ -63,9 +63,9 @@ export function AssistantPage({ queryString }: { queryString?: string }) {
         ...prev,
         { role: 'assistant', content: data.reply, disclaimer: data.disclaimer },
       ]);
-      logActivity('ai_query', `Asked DEVPATH AI: ${content.slice(0, 60)}`, '/assistant');
+      logActivity('ai_query', `Asked NEXORA AI: ${content.slice(0, 60)}`, '/assistant');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to reach DEVPATH AI right now.');
+      setError(err instanceof Error ? err.message : 'Unable to reach NEXORA AI right now.');
     } finally {
       setLoading(false);
     }
@@ -77,7 +77,7 @@ export function AssistantPage({ queryString }: { queryString?: string }) {
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-light-secondary dark:text-dark-secondary" />
-            DEVPATH AI Career Assistant
+            NEXORA AI Career Assistant
           </h1>
           <p className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
             Gemini-powered study mentor · AI responses are distinguished from verified official docs and YouTube API results.
@@ -179,7 +179,7 @@ export function AssistantPage({ queryString }: { queryString?: string }) {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={`Ask DEVPATH AI in ${language}...`}
+          placeholder={`Ask NEXORA AI in ${language}...`}
           className="flex-1 px-4 py-2.5 text-sm bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg"
         />
         <button

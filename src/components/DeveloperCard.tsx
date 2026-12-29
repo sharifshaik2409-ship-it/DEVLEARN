@@ -100,7 +100,7 @@ export function DeveloperCard({ compact = false }: { compact?: boolean }) {
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
               <span className="hero-gradient-text">{DEVELOPER_INFO.name}</span>
             </h2>
-            <p className="text-xs sm:text-sm text-[#CFC6EE]">{DEVELOPER_INFO.role} · DEVLEARN</p>
+            <p className="text-xs sm:text-sm text-[#CFC6EE]">{DEVELOPER_INFO.role} · NEXORA</p>
 
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-2">
               <a

@@ -3,6 +3,8 @@ import { ArrowRight, Award, BookOpen, CheckCircle2, ExternalLink, FileText, Play
 import { useApp } from '../context/AppContext';
 import { PROGRAMMING_LANGUAGES } from '../data/languages';
 import { YouTubePlayerModal, type PlayableVideo } from '../components/YouTubePlayerModal';
+import { YouTubeThumbnail } from '../components/YouTubeThumbnail';
+import { ThemeSwitcher } from '../components/ThemeSwitcher';
 import type { VideoLanguage } from '../types';
 
 function SignInPrompt({ title }: { title: string }) {
@@ -18,7 +20,7 @@ function SignInPrompt({ title }: { title: string }) {
         onClick={() => navigate('/login')}
         className="px-6 py-2.5 text-sm font-bold text-white explore-cta rounded-full hover:brightness-110 cursor-pointer"
       >
-        Sign in to DEVLEARN
+        Sign in to NEXORA
       </button>
     </div>
   );
@@ -329,27 +331,37 @@ export function SavedResourcesPage() {
             {savedVideos.map((v) => {
               const done = v.aiReason === 'completed';
               return (
-                <div key={v.videoId} className="p-5 rounded-3xl bg-white dark:bg-[#110A2B]/92 border border-light-outline-variant dark:border-violet-400/25 flex flex-col">
-                  <p className="text-xs text-light-on-surface-variant dark:text-[#AFA4D6] mb-1">{v.language} · {v.level}</p>
-                  <p className="font-display font-bold text-sm line-clamp-2 mb-1 text-light-on-surface dark:text-white">{v.title}</p>
-                  <p className="text-xs text-light-on-surface-variant dark:text-[#AFA4D6] mb-4">{v.channelTitle}</p>
-                  <div className="mt-auto flex items-center justify-between text-xs pt-3 border-t border-light-outline-variant dark:border-white/10">
-                    <div className="flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setActiveVideo(v)}
-                        className="text-violet-600 dark:text-fuchsia-300 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <Play className="w-3 h-3" /> Play in DEVLEARN
-                      </button>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <button type="button" onClick={() => toggleVideoCompleted(v.videoId, !done)} className={`cursor-pointer ${done ? 'text-emerald-400 font-semibold' : 'text-light-on-surface-variant dark:text-[#AFA4D6]'}`}>
-                        {done ? 'Completed' : 'Mark done'}
-                      </button>
-                      <button type="button" onClick={() => removeSavedVideo(v.videoId)} aria-label="Remove video" className="text-slate-400 hover:text-rose-400 cursor-pointer">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                <div key={v.videoId} className="rounded-3xl overflow-hidden bg-white dark:bg-[#110A2B]/92 border border-light-outline-variant dark:border-violet-400/25 flex flex-col">
+                  <YouTubeThumbnail
+                    videoId={v.videoId}
+                    videoUrl={v.videoUrl}
+                    initialUrl={v.thumbnailUrl}
+                    title={v.title}
+                    duration={v.duration}
+                    onClick={() => setActiveVideo(v)}
+                  />
+                  <div className="p-4 flex-1 flex flex-col">
+                    <p className="text-xs text-light-on-surface-variant dark:text-[#AFA4D6] mb-1">{v.language} · {v.level}</p>
+                    <p className="font-display font-bold text-sm line-clamp-2 mb-1 text-light-on-surface dark:text-white">{v.title}</p>
+                    <p className="text-xs text-light-on-surface-variant dark:text-[#AFA4D6] mb-4">{v.channelTitle}</p>
+                    <div className="mt-auto flex items-center justify-between text-xs pt-3 border-t border-light-outline-variant dark:border-white/10">
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setActiveVideo(v)}
+                          className="text-violet-600 dark:text-fuchsia-300 font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Play className="w-3 h-3" /> Play in DEVLEARN
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <button type="button" onClick={() => toggleVideoCompleted(v.videoId, !done)} className={`cursor-pointer ${done ? 'text-emerald-400 font-semibold' : 'text-light-on-surface-variant dark:text-[#AFA4D6]'}`}>
+                          {done ? 'Completed' : 'Mark done'}
+                        </button>
+                        <button type="button" onClick={() => removeSavedVideo(v.videoId)} aria-label="Remove video" className="text-slate-400 hover:text-rose-400 cursor-pointer">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -553,6 +565,11 @@ export function ProfilePage() {
               );
             })}
           </div>
+        </div>
+
+        <div className="pt-2 border-t border-light-outline-variant dark:border-violet-400/20">
+          <span className="text-xs font-medium text-light-on-surface-variant dark:text-[#CFC6EE] block mb-2.5">Appearance Theme (Default: Dark Mode)</span>
+          <ThemeSwitcher compact={false} />
         </div>
 
         <button

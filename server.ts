@@ -1,6 +1,7 @@
 import express, { Request, Response } from 'express';
 import path from 'path';
 import fs from 'fs';
+import os from 'os';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import rateLimit from 'express-rate-limit';
@@ -11,6 +12,12 @@ import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import firebaseConfig from './firebase-applet-config.json' with { type: 'json' };
 import { registerDevlearnRoutes, verifyAdminToken } from './server/apiRoutes';
 import { registerProjectRoutes } from './server/projectRoutes';
+import { registerInterviewRoutes } from './server/interviewRoutes';
+import { registerGameRoutes } from './server/gameRoutes';
+import { registerDsaRoutes } from './server/dsaRoutes';
+import { registerExamRoutes } from './server/examRoutes';
+import { registerDsaPdfRoutes } from './server/dsaPdfRoutes';
+import { getAiUsageSnapshot, runManagedGeminiInteraction } from './server/aiManager';
 
 dotenv.config();
 
@@ -104,8 +111,23 @@ app.use(
   })
 );
 
-// Security headers (iframe-compatible for AI Studio preview while blocking MIME sniffing & unsafe features)
-app.use((_req, res, next) => {
+const INSTANCE_ID = process.env.INSTANCE_ID || os.hostname() || 'devlearn-node-1';
+
+// Cross-origin access for global internet clients & reverse proxies / load balancers
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  } else {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'Content-Type, Authorization, x-devlearn-student-id, x-devlearn-player-token'
+  );
+  res.setHeader('X-Server-Instance', INSTANCE_ID);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-DNS-Prefetch-Control', 'off');
@@ -114,9 +136,31 @@ app.use((_req, res, next) => {
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   res.setHeader(
     'Permissions-Policy',
-    'camera=(), microphone=(), geolocation=(), payment=()'
+    'camera=(self), microphone=(self), geolocation=(self), payment=()'
   );
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
   next();
+});
+
+app.get('/api/cluster/status', (_req: Request, res: Response) => {
+  return res.json({
+    ok: true,
+    instanceId: INSTANCE_ID,
+    hostBinding: '0.0.0.0',
+    port: PORT,
+    trustProxy: true,
+    loadBalancerConfig: ['nginx.conf (least_conn)', 'docker-compose.yml (3 replicas)'],
+    uptimeSeconds: Math.round(process.uptime()),
+  });
+});
+
+app.get('/api/ai/usage', (_req: Request, res: Response) => {
+  return res.json({
+    ok: true,
+    ai: getAiUsageSnapshot(),
+  });
 });
 
 const generalApiLimiter = rateLimit({
@@ -481,32 +525,16 @@ app.get('/api/youtube/search', ytLimiter, async (req: Request, res: Response) =>
           languageTag: v.language,
           publishedAt: v.publishedAt.slice(0, 10),
         }));
-        const interaction = await ai.interactions.create({
-          model: 'gemini-helium',
+        const ranked = await runManagedGeminiInteraction(ai, {
+          tag: 'yt-rank',
           system_instruction:
-            'You rank real YouTube full-length course metadata strictly using the provided fields. Never invent video IDs or facts. Prioritize videos that directly teach the required role and skill, are full-length courses, and have high views and high likes. Return JSON only.',
-          input: `Student wants: Career="${career || 'Developer'}", Skill="${skill || rawTopic}", Level="${level}", Language="${language}". Rank these full-course candidates from best to lowest:\n${JSON.stringify(rankingInput)}`,
-          response_format: {
-            type: 'object',
-            properties: {
-              rankings: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    videoId: { type: 'string' },
-                    score: { type: 'number' },
-                    reason: { type: 'string' },
-                  },
-                  required: ['videoId', 'score', 'reason'],
-                },
-              },
-            },
-            required: ['rankings'],
-          },
-          generation_config: { thinking_level: 'low' },
+            'Rank real YouTube course metadata using only provided fields. Return JSON {"rankings":[{"videoId":"...","score":0-100,"reason":"short"}]} only.',
+          input: `Career="${career || 'Dev'}", Skill="${skill || rawTopic}", Level="${level}", Lang="${language}". Candidates:\n${JSON.stringify(rankingInput)}`,
+          thinkingLevel: 'low',
+          cacheTtlMs: 1000 * 60 * 60 * 3,
+          timeoutMs: 12000,
         });
-        const text = interaction.output_text || '';
+        const text = ranked.outputText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
         const parsedRank = JSON.parse(text) as {
           rankings?: Array<{ videoId: string; score: number; reason: string }>;
         };
@@ -658,15 +686,17 @@ app.post('/api/ai/resume-feedback', aiLimiter, async (req: Request, res: Respons
   const { roleCategory, experienceLevel, summary, skills, projects, experience } = parsed.data;
   try {
     aiRequestsToday += 1;
-    const interaction = await ai.interactions.create({
-      model: 'gemini-helium',
+    const result = await runManagedGeminiInteraction(ai, {
+      tag: 'resume-feedback',
       system_instruction:
-        'You are an honest, constructive technical resume reviewer for college students. Never promise guaranteed ATS scores or job offers. Provide clear, concrete improvement suggestions using plain markdown bullets.',
-      input: `Review this ${experienceLevel} resume draft targeting "${roleCategory}".\n\nSummary:\n${summary || '(empty)'}\n\nSkills:\n${skills || '(empty)'}\n\nProjects:\n${projects || '(empty)'}\n\nExperience:\n${experience || '(empty)'}\n\nGive: (1) Top 3 strengths, (2) Top 4 specific improvements with example stronger wording, (3) Missing skills or keywords worth honestly adding if the student has them.`,
-      generation_config: { thinking_level: 'low' },
+        'Honest technical resume reviewer for students. Never promise guaranteed ATS scores or jobs. Use crisp markdown bullets.',
+      input: `Role: "${roleCategory}" (${experienceLevel}).\nSummary: ${summary.slice(0, 600) || '(empty)'}\nSkills: ${skills.slice(0, 600) || '(empty)'}\nProjects: ${projects.slice(0, 1000) || '(empty)'}\nExperience: ${experience.slice(0, 1000) || '(empty)'}\nGive: (1) Top 3 strengths, (2) Top 4 stronger wording fixes, (3) Worthwhile missing keywords.`,
+      thinkingLevel: 'low',
+      cacheTtlMs: 1000 * 60 * 15,
+      maxOutputChars: 3500,
     });
     return res.json({
-      feedback: interaction.output_text || 'Unable to generate feedback.',
+      feedback: result.outputText || 'Unable to generate feedback.',
       disclaimer:
         'AI-generated suggestions only. DEVPATH does not guarantee ATS scores or hiring outcomes.',
     });
@@ -705,10 +735,78 @@ registerProjectRoutes(app, {
   },
 });
 
+registerInterviewRoutes(app, {
+  ai,
+  tryVerifyFirebase: tryVerifyToken,
+  incrementAiCounter: () => {
+    resetDailyCountersIfNeeded();
+    aiRequestsToday += 1;
+  },
+});
+
+registerGameRoutes(app, {
+  ai,
+  verifyAdminToken,
+  tryVerifyFirebase: tryVerifyToken,
+  bootstrapAdminEmail: BOOTSTRAP_ADMIN_EMAIL,
+  incrementAiCounter: () => {
+    resetDailyCountersIfNeeded();
+    aiRequestsToday += 1;
+  },
+});
+
+registerDsaRoutes(app, {
+  tryVerifyFirebase: tryVerifyToken,
+});
+
+registerExamRoutes(app, {
+  tryVerifyFirebase: tryVerifyToken,
+});
+
+registerDsaPdfRoutes(app);
+
+// Health & Scalability Readiness Endpoint (for load balancers / multi-instance monitoring)
+app.get('/api/health', (_req: Request, res: Response) => {
+  const mem = process.memoryUsage();
+  return res.status(200).json({
+    ok: true,
+    status: 'healthy',
+    uptimeSeconds: Math.round(process.uptime()),
+    memoryMb: {
+      rss: Math.round(mem.rss / (1024 * 1024)),
+      heapUsed: Math.round(mem.heapUsed / (1024 * 1024)),
+    },
+    cacheEntries: ytCache.size,
+    nodeVersion: process.version,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Prune expired/oversized cache entries every 10 minutes to prevent memory growth
+const CACHE_MAX_ENTRIES = 250;
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of ytCache.entries()) {
+    if (v.expiresAt <= now) ytCache.delete(k);
+  }
+  while (ytCache.size > CACHE_MAX_ENTRIES) {
+    const firstKey = ytCache.keys().next().value;
+    if (!firstKey) break;
+    ytCache.delete(firstKey);
+  }
+}, 10 * 60 * 1000).unref();
+
 // Google Search Console HTML verification file
 app.get('/google333e228647f6b5df.html', (_req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   return res.status(200).send('google-site-verification: google333e228647f6b5df.html');
+});
+
+// Centralized API error handler (prevents crashes or stack leaks)
+app.use('/api', (err: Error, _req: Request, res: Response, _next: express.NextFunction) => {
+  console.error('[API Error]', err.message);
+  if (res.headersSent) return;
+  return res.status(500).json({ error: 'Temporary server error. Please retry shortly.' });
 });
 
 // Mount Vite in dev or static dist in production
@@ -723,7 +821,12 @@ async function startServer() {
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     if (fs.existsSync(distDir)) {
-      app.use(express.static(distDir));
+      app.use(
+        express.static(distDir, {
+          maxAge: '1h',
+          etag: true,
+        })
+      );
       app.get('*', (_req, res) => {
         res.sendFile(path.join(distDir, 'index.html'));
       });
@@ -734,6 +837,13 @@ async function startServer() {
     console.log(`DEVPATH server listening on http://localhost:${PORT}`);
   });
 }
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[UnhandledRejection]', reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('[UncaughtException]', err.message);
+});
 
 startServer().catch((err) => {
   console.error('Failed to start DEVPATH server:', err);

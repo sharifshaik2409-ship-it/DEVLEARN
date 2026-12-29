@@ -19,8 +19,8 @@ import { useApp } from '../context/AppContext';
 import { devlearnFetch } from '../lib/studentClient';
 import { loadAutofillData, saveAutofillData } from '../lib/cookiePrefs';
 import { CertificateModal, type CertificateRecord } from '../components/CertificateModal';
+import { QrScannerPanel } from '../components/QrScannerPanel';
 import { ExamLaunchGate } from '../components/ExamLaunchGate';
-import { UpiPaymentSection } from '../components/UpiPaymentSection';
 
 interface ExamCourseSummary {
   id: string;
@@ -117,34 +117,13 @@ export function AssessmentCenterPage() {
   const [serverOffsetMs, setServerOffsetMs] = useState(0);
   const [, setTick] = useState(0);
 
-  // Pre-exam briefing, warning-first UPI payment gate (₹9/round/day), & 01:17 fullscreen launch gate state
+  // Pre-exam briefing & fullscreen launch gate state (100% free — no payment gate)
   const [briefing, setBriefing] = useState<{ course: ExamCourseSummary; round: 1 | 2 | 3 } | null>(null);
-  const [paymentGate, setPaymentGate] = useState<{ course: ExamCourseSummary; round: 1 | 2 | 3 } | null>(null);
   const [launchGate, setLaunchGate] = useState<{ course: ExamCourseSummary; round: 1 | 2 | 3 } | null>(null);
   const [confirmed, setConfirmed] = useState(false);
 
-  // Detect UPI payment launch query param (?launch=1&ref=...&rounds=1,2) from hash or search
-  const upiLaunchInfo = useMemo(() => {
-    if (typeof window === 'undefined') return null;
-    const rawHash = window.location.hash || '';
-    const hashQuery = rawHash.includes('?') ? rawHash.slice(rawHash.indexOf('?') + 1) : '';
-    const params = new URLSearchParams(hashQuery || window.location.search);
-    if (params.get('launch') === '1') {
-      const roundParam = (params.get('rounds') || '1')
-        .split(',')
-        .map((n) => Number(n.trim()))
-        .filter((n): n is 1 | 2 | 3 => n === 1 || n === 2 || n === 3);
-      return {
-        ref: params.get('ref') || 'Submitted',
-        rounds: roundParam.length > 0 ? roundParam : ([1] as Array<1 | 2 | 3>),
-      };
-    }
-    return null;
-  }, []);
-  const upiLaunchRef = upiLaunchInfo?.ref || null;
-  const [verifiedRounds, setVerifiedRounds] = useState<Array<1 | 2 | 3>>(
-    () => upiLaunchInfo?.rounds || []
-  );
+  const upiLaunchRef = null;
+  const verifiedRounds: Array<1 | 2 | 3> = [1, 2, 3];
 
   // Active exam state (NO countdown timer!)
   const [attempt, setAttempt] = useState<ActiveAttempt | null>(null);
@@ -181,6 +160,7 @@ export function AssessmentCenterPage() {
   // Certificate name confirmation modal
   const [certPrompt, setCertPrompt] = useState<{ courseId: string; courseName: string; type: 'round_1' | 'round_2' | 'round_3' | 'full' } | null>(null);
   const [certNameInput, setCertNameInput] = useState('');
+  const [certPublicConsent, setCertPublicConsent] = useState(true);
   const [activeCertificate, setActiveCertificate] = useState<CertificateRecord | null>(null);
 
   const loadData = useCallback(async () => {
@@ -387,6 +367,7 @@ export function AssessmentCenterPage() {
         courseId: certPrompt.courseId,
         certificateType: certPrompt.type,
         certificateName: trimmed,
+        publicConsent: certPublicConsent,
       }),
     });
     const data = await res.json();
@@ -675,7 +656,7 @@ export function AssessmentCenterPage() {
               <ShieldCheck className="w-4 h-4" /> Sign up is optional — continue as guest or sync with Gmail
             </p>
             <p className="text-xs text-cyan-100/80">
-              You can take exams and submit your ₹9/round/day UPI reference without signing in. Sign in with Gmail only if you want cross-device sync.
+              All Round 1, Round 2 &amp; Round 3 exams are 100% free with no payment required. Sign in with Gmail only if you want cross-device sync.
             </p>
           </div>
           <button
@@ -789,20 +770,45 @@ export function AssessmentCenterPage() {
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {certificates.map((cert) => (
-              <div key={cert.certificateNumber} className="p-4 rounded-xl bg-light-surface-container-low dark:bg-[#110A2B] border border-amber-400/35 flex items-center justify-between gap-3">
+              <div key={cert.certificateNumber} className="p-4 rounded-xl bg-white dark:bg-[#110A2B] border border-amber-300 dark:border-amber-400/35 space-y-2.5">
                 <div className="min-w-0">
-                  <p className="text-xs font-bold truncate">{cert.courseName}</p>
-                  <p className="text-[11px] text-slate-400 font-mono">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold truncate text-slate-900 dark:text-white">{cert.courseName}</p>
+                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${cert.verificationStatus === 'valid' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-orange-500/15 text-orange-700 dark:text-orange-300'}`}>
+                      {cert.verificationStatus === 'valid' ? 'VALID' : 'REVOKED'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                     {cert.certificateType === 'full' ? 'Master Certificate' : cert.certificateType.replace('_', ' ').toUpperCase()} · {cert.certificateNumber}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveCertificate(cert)}
-                  className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/20 border border-amber-400/50 text-amber-200 cursor-pointer shrink-0"
-                >
-                  View PDF
-                </button>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setActiveCertificate(cert)}
+                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 dark:bg-amber-500/20 border border-indigo-600 dark:border-amber-400/50 text-white dark:text-amber-200 cursor-pointer"
+                  >
+                    View / PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/verify-certificate/${encodeURIComponent(cert.certificateNumber)}`)}
+                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:brightness-95 cursor-pointer"
+                  >
+                    Verify QR
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = `${window.location.origin}/#/verify-certificate/${encodeURIComponent(cert.certificateNumber)}`;
+                      navigator.clipboard?.writeText(url).catch(() => null);
+                      showToast('Verification link copied!', 'success');
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:brightness-95 cursor-pointer"
+                  >
+                    Share
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -981,53 +987,13 @@ export function AssessmentCenterPage() {
                   const target = { course: briefing.course, round: briefing.round };
                   setBriefing(null);
                   setConfirmed(false);
-                  if (verifiedRounds.includes(target.round)) {
-                    setLaunchGate(target);
-                  } else {
-                    setPaymentGate(target);
-                  }
+                  setLaunchGate(target);
                 }}
                 className="px-5 py-2 rounded-xl text-xs font-bold text-white explore-cta disabled:opacity-40 cursor-pointer"
               >
-                {verifiedRounds.includes(briefing.round)
-                  ? 'Start 01:17 Countdown'
-                  : 'Continue to ₹9 UPI Check'}
+                Start Free Exam
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Warning-First Direct UPI Payment Gate (₹9 per round per day — Rounds 1, 2 & 3 only) */}
-      {paymentGate && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="max-w-3xl w-full my-auto space-y-3">
-            <div className="flex items-center justify-between px-1">
-              <h3 className="font-display text-lg font-bold text-white">
-                {paymentGate.course.name} — Round {paymentGate.round} Exam Fee (₹9/day)
-              </h3>
-              <button
-                type="button"
-                onClick={() => setPaymentGate(null)}
-                className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-            <UpiPaymentSection
-              initialRounds={[paymentGate.round]}
-              initialDays={1}
-              lockRounds
-              onCancel={() => setPaymentGate(null)}
-              onVerifiedLaunch={(res) => {
-                const target = paymentGate;
-                setVerifiedRounds((prev) => Array.from(new Set([...prev, ...res.rounds])) as Array<1 | 2 | 3>);
-                setPaymentGate(null);
-                if (target) {
-                  setLaunchGate(target);
-                }
-              }}
-            />
           </div>
         </div>
       )}
@@ -1066,6 +1032,17 @@ export function AssessmentCenterPage() {
               placeholder="Enter your full name exactly as it should appear"
               className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.06] border border-white/20 text-sm text-white focus:outline-none focus:border-amber-400"
             />
+            <label className="flex items-start gap-2.5 text-xs text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={certPublicConsent}
+                onChange={(e) => setCertPublicConsent(e.target.checked)}
+                className="mt-0.5 accent-indigo-500"
+              />
+              <span>
+                Allow my full name and exam scores to appear on the public QR verification page. (If unchecked, your name is masked while still proving authenticity.)
+              </span>
+            </label>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setCertPrompt(null)} className="px-4 py-2 rounded-xl text-xs bg-white/10 cursor-pointer">
                 Cancel
@@ -1091,21 +1068,31 @@ export function AssessmentCenterPage() {
 
 /* ============================================================
    PUBLIC CERTIFICATE VERIFICATION (/verify-certificate/:id?)
+   Supports Method 1 (Live Camera QR Scanner) & Method 2 (Manual ID)
    ============================================================ */
 export function VerifyCertificatePage({ certId }: { certId?: string }) {
-  const { navigate } = useApp();
+  const { navigate, showToast } = useApp();
   const [input, setInput] = useState(certId || '');
+  const [loadingVerify, setLoadingVerify] = useState(false);
   const [result, setResult] = useState<{
     checked: boolean;
     valid: boolean;
+    status?: 'valid' | 'revoked' | 'not_found';
     error?: string;
     certificate?: {
       certificateNumber: string;
       certificateType: string;
       certificateName: string;
+      privacyMasked?: boolean;
       courseName: string;
+      examTitle?: string;
       domainName: string;
       completionDate: string;
+      completionTimeIst?: string;
+      achievementLevel?: string;
+      obtainedMarks?: number;
+      maximumMarks?: number;
+      percentage?: number;
       round1Score?: string;
       round2Score?: string;
       round3Score?: string;
@@ -1117,76 +1104,172 @@ export function VerifyCertificatePage({ certId }: { certId?: string }) {
   }>({ checked: false, valid: false });
 
   const lookup = useCallback(async (id: string) => {
-    const clean = id.trim();
+    const clean = id.trim().toUpperCase();
     if (!clean) return;
-    const res = await fetch(`/api/certificates/verify/${encodeURIComponent(clean)}`);
-    const data = await res.json();
-    if (res.ok && data.certificate) {
-      setResult({ checked: true, valid: Boolean(data.valid), certificate: data.certificate });
-    } else {
-      setResult({ checked: true, valid: false, error: data.error || 'Certificate not found.' });
+    setLoadingVerify(true);
+    try {
+      const res = await fetch(`/api/certificates/verify/${encodeURIComponent(clean)}`);
+      const data = await res.json();
+      if (res.ok && data.certificate) {
+        setResult({
+          checked: true,
+          valid: Boolean(data.valid),
+          status: data.status || (data.valid ? 'valid' : 'revoked'),
+          certificate: data.certificate,
+        });
+      } else {
+        setResult({
+          checked: true,
+          valid: false,
+          status: 'not_found',
+          error: data.error || 'Certificate not found.',
+        });
+      }
+    } catch {
+      setResult({
+        checked: true,
+        valid: false,
+        status: 'not_found',
+        error: 'Unable to reach verification server. Please retry.',
+      });
+    } finally {
+      setLoadingVerify(false);
     }
   }, []);
 
   useEffect(() => {
-    if (certId) void lookup(certId);
+    if (certId) {
+      setInput(certId);
+      void lookup(certId);
+    }
   }, [certId, lookup]);
 
+  const statusCardClass =
+    result.status === 'valid'
+      ? 'bg-emerald-50 dark:bg-emerald-950/25 border-emerald-400 text-emerald-950 dark:text-emerald-50'
+      : result.status === 'revoked'
+      ? 'bg-orange-50 dark:bg-orange-950/25 border-orange-400 text-orange-950 dark:text-orange-50'
+      : 'bg-slate-100 dark:bg-slate-900/60 border-slate-300 dark:border-rose-400/50 text-slate-900 dark:text-rose-100';
+
   return (
-    <div className="max-w-2xl mx-auto py-8 space-y-6">
+    <div className="max-w-3xl mx-auto py-8 space-y-6">
       <div className="text-center space-y-2">
-        <ShieldCheck className="w-10 h-10 text-emerald-400 mx-auto" />
-        <h1 className="font-display text-3xl font-bold">Verify a DEVLEARN Certificate</h1>
-        <p className="text-sm text-light-on-surface-variant dark:text-slate-400">
-          Recruiters and learners can verify the authenticity of any issued certificate ID. No private account data is exposed.
+        <ShieldCheck className="w-10 h-10 text-emerald-600 dark:text-emerald-400 mx-auto" />
+        <h1 className="font-display text-3xl font-bold text-slate-900 dark:text-white">
+          Verify a NEXORA Certificate
+        </h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400 max-w-xl mx-auto">
+          Recruiters and learners can verify any NEXORA or historical DEVLEARN certificate by scanning its QR code or entering its ID below. No private emails, phones, or passwords are ever exposed.
         </p>
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          navigate(`/verify-certificate/${encodeURIComponent(input.trim())}`);
-          void lookup(input);
+      {/* Method 1: Live Camera QR Scanner */}
+      <QrScannerPanel
+        onDetected={(detectedId) => {
+          setInput(detectedId);
+          showToast(`QR detected: ${detectedId}`, 'success');
+          navigate(`/verify-certificate/${encodeURIComponent(detectedId)}`);
+          void lookup(detectedId);
         }}
-        className="flex gap-2"
-      >
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Enter Certificate ID (e.g., DEVL-PSA-2026-12345)"
-          className="flex-1 px-4 py-3 rounded-xl bg-light-surface-container-low dark:bg-[#110A2B] border border-light-outline-variant dark:border-white/15 text-sm font-mono focus:outline-none focus:border-emerald-400"
-        />
-        <button type="submit" className="px-6 py-3 rounded-xl text-xs font-bold text-white explore-cta cursor-pointer">
-          Verify
-        </button>
-      </form>
+      />
 
+      {/* Method 2: Manual Certificate ID Entry */}
+      <div className="rounded-2xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#110A2B] p-4 space-y-2.5">
+        <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Or Enter Certificate ID Manually
+        </p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const clean = input.trim();
+            if (!clean) return;
+            navigate(`/verify-certificate/${encodeURIComponent(clean)}`);
+            void lookup(clean);
+          }}
+          className="flex flex-col sm:flex-row gap-2"
+        >
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="e.g., NXR-PSA-2026-12345 or DEVL-PSA-2026-12345"
+            className="flex-1 px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0B0F24] border border-slate-300 dark:border-white/15 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+          />
+          <button
+            type="submit"
+            disabled={loadingVerify}
+            className="px-6 py-3 rounded-xl text-xs font-bold text-white explore-cta cursor-pointer disabled:opacity-60"
+          >
+            {loadingVerify ? 'Verifying...' : 'Verify ID'}
+          </button>
+        </form>
+      </div>
+
+      {/* Verification Status Result Card */}
       {result.checked && (
-        <div className={`p-6 rounded-2xl border space-y-3 ${result.valid ? 'bg-emerald-950/20 border-emerald-400/50' : 'bg-rose-950/20 border-rose-400/50'}`}>
+        <div className={`p-6 rounded-2xl border-2 space-y-4 transition-colors ${statusCardClass}`}>
           {result.certificate ? (
             <>
-              <div className="flex items-center gap-2 font-display text-lg font-bold">
-                {result.valid ? (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                ) : (
-                  <XCircle className="w-5 h-5 text-rose-400" />
-                )}
-                <span>{result.valid ? 'Certificate Valid & Authentic' : 'Certificate Revoked'}</span>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 font-display text-xl font-bold">
+                  {result.status === 'valid' ? (
+                    <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+                  ) : (
+                    <XCircle className="w-6 h-6 text-orange-600 dark:text-orange-400" />
+                  )}
+                  <span>
+                    {result.status === 'valid'
+                      ? 'VALID — Authentic Certificate'
+                      : 'REVOKED — No Longer Active'}
+                  </span>
+                </div>
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${
+                    result.status === 'valid'
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-orange-600 text-white'
+                  }`}
+                >
+                  {result.status === 'valid' ? 'VERIFIED' : 'REVOKED'}
+                </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2">
+
+              {result.certificate.privacyMasked && (
+                <p className="text-xs rounded-lg bg-slate-900/10 dark:bg-white/10 px-3 py-2 font-medium">
+                  The holder chose to keep their full name and detailed scores private. Authenticity, course, date, and certificate status remain officially verified.
+                </p>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
                 <p><strong>Certificate ID:</strong> <span className="font-mono">{result.certificate.certificateNumber}</span></p>
                 <p><strong>Recipient Name:</strong> {result.certificate.certificateName}</p>
                 <p><strong>Course:</strong> {result.certificate.courseName}</p>
                 <p><strong>Domain:</strong> {result.certificate.domainName}</p>
-                <p><strong>Completion Date:</strong> {result.certificate.completionDate}</p>
+                <p><strong>Issued On (IST):</strong> {result.certificate.completionDate}{result.certificate.completionTimeIst ? ` · ${result.certificate.completionTimeIst}` : ''}</p>
                 <p><strong>Issuing Platform:</strong> {result.certificate.issuingPlatform}</p>
-                <p><strong>Type:</strong> {result.certificate.certificateType === 'full' ? 'Full 3-Round Master' : result.certificate.certificateType.replace('_', ' ').toUpperCase()}</p>
-                <p><strong>Authorized Signature:</strong> {result.certificate.authorizedSignature}</p>
+                {result.certificate.achievementLevel && (
+                  <p><strong>Achievement Level:</strong> <span className="font-bold">{result.certificate.achievementLevel}</span></p>
+                )}
+                {typeof result.certificate.percentage === 'number' && !result.certificate.privacyMasked && (
+                  <p>
+                    <strong>Verified Score:</strong>{' '}
+                    {result.certificate.obtainedMarks !== undefined && result.certificate.maximumMarks !== undefined
+                      ? `${result.certificate.obtainedMarks} / ${result.certificate.maximumMarks} (${result.certificate.percentage}%)`
+                      : `${result.certificate.percentage}%`}
+                  </p>
+                )}
+                <p><strong>Certificate Type:</strong> {result.certificate.certificateType === 'full' ? 'Full 3-Round Master' : result.certificate.certificateType.replace('_', ' ').toUpperCase()}</p>
+                <p><strong>Authorized Signatory:</strong> {result.certificate.authorizedSignature}</p>
               </div>
             </>
           ) : (
-            <p className="text-sm text-rose-300">{result.error || 'No valid certificate matches that ID.'}</p>
+            <div className="flex items-center gap-3">
+              <XCircle className="w-6 h-6 text-rose-500 shrink-0" />
+              <div>
+                <p className="font-display font-bold text-base">INVALID / NOT FOUND</p>
+                <p className="text-xs opacity-80">{result.error || 'No valid certificate matches that Certificate ID.'}</p>
+              </div>
+            </div>
           )}
         </div>
       )}

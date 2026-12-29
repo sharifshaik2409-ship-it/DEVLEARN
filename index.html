@@ -3,26 +3,39 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DEVLEARN — Learn. Practice. Prove. Achieve.</title>
+    <title>NEXORA — The Next Step Starts Here.</title>
     <meta
       name="description"
-      content="DEVLEARN is your learning and career development platform: structured roadmaps, AI career gap analysis, proof-of-skill assignments, 3-round assessments, and verified skill certificates."
+      content="NEXORA — The Next Step Starts Here. Interactive career roadmaps, animated DSA learning, 3-round exams, AI mock interviews, resume studio, and QR-verified certificates."
     />
-    <meta property="og:title" content="DEVLEARN — Learn. Practice. Prove. Achieve." />
+    <meta property="og:title" content="NEXORA — The Next Step Starts Here." />
     <meta
       property="og:description"
-      content="Master in-demand skills, follow structured career roadmaps, practice through assessments, and earn skill-based certificates."
+      content="Master in-demand skills, follow interactive animated roadmaps, pass real exams, and earn QR-verified NEXORA certificates."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.json" />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('nexora_theme_pref') || localStorage.getItem('devlearn_theme_v2') || 'dark';
+          var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', isDark);
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Hubot+Sans:wght@600;700&family=Commissioner:wght@400;500;600&family=Fragment+Mono&family=Great+Vibes&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Hubot+Sans:wght@600;700&family=Great+Vibes&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#070414] text-[#F3EEFF] font-body antialiased">
+  <body class="bg-light-background text-light-on-background dark:bg-[#070414] dark:text-[#F3EEFF] font-body antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

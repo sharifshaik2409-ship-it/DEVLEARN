@@ -218,11 +218,11 @@ export function WelcomeCeremony({
               <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-violet-600 inline-flex items-center justify-center shadow-[0_0_24px_rgba(124,58,237,0.7)]">
                 <Code2 className="w-5 h-5 text-white" />
               </span>
-              <span className="font-display text-2xl font-bold tracking-tight">DEVLEARN</span>
+              <span className="font-display text-2xl font-bold tracking-tight">NEXORA</span>
             </div>
 
             <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] text-cyan-300">
-              Learn. Practice. Prove. Achieve.
+              The Next Step Starts Here.
             </p>
 
             <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-bold leading-tight min-h-[110px] sm:min-h-[140px]">
@@ -232,7 +232,7 @@ export function WelcomeCeremony({
             </h1>
 
             <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              DEVLEARN is your learning and career development platform, helping you master in-demand skills, follow structured career roadmaps, practice through assessments, and earn skill-based certificates.
+              NEXORA is your learning and career development platform, helping you master in-demand skills, follow structured career roadmaps, practice through assessments, and earn skill-based certificates.
             </p>
 
             <motion.button
@@ -257,19 +257,19 @@ export function WelcomeCeremony({
             className="relative z-10 w-full h-full flex flex-col items-center justify-center text-center"
           >
             <p className="text-sm sm:text-base font-semibold text-amber-200 mb-6 px-4">
-              Click the ribbon to officially launch your <span className="text-white font-bold">DEVLEARN</span> journey!
+              Click the ribbon to officially launch your <span className="text-white font-bold">NEXORA</span> journey!
             </p>
 
             {/* Horizontal Grand Opening Ribbon */}
             <button
               type="button"
               onClick={handleCutRibbon}
-              aria-label="Cut the DEVLEARN launch ribbon"
+              aria-label="Cut the NEXORA launch ribbon"
               className="group relative w-full h-24 sm:h-28 flex items-center justify-center cursor-pointer focus:outline-none"
             >
               <div className="w-full h-14 sm:h-16 bg-gradient-to-r from-rose-700 via-rose-500 to-rose-700 shadow-[0_12px_40px_rgba(244,63,94,0.6)] border-y-2 border-amber-300 flex items-center justify-between px-8 overflow-hidden">
                 <span className="text-xs sm:text-sm font-bold tracking-[0.25em] text-amber-100 uppercase opacity-80">
-                  DEVLEARN LAUNCH
+                  NEXORA LAUNCH
                 </span>
                 <span className="text-xs sm:text-sm font-bold tracking-[0.25em] text-amber-100 uppercase opacity-80">
                   START LEARNING
@@ -340,7 +340,7 @@ export function WelcomeCeremony({
             >
               <div className="inline-flex items-center gap-2 text-amber-300 text-2xl sm:text-3xl font-bold">
                 <Sparkles className="w-7 h-7 animate-spin" />
-                <span>Welcome to DEVLEARN!</span>
+                <span>Welcome to NEXORA!</span>
                 <Sparkles className="w-7 h-7 animate-spin" />
               </div>
               <p className="text-sm sm:text-lg text-slate-200 font-medium">

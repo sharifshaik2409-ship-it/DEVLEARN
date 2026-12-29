@@ -1,0 +1,1628 @@
+# DEVLEARN — ULTIMATE DSA VISUAL LEARNING UNIVERSE
+## Complete A–Z Data Structures & Algorithms Platform | 600 Problems | Interactive Animations | Code Execution | Step-by-Step Learning
+
+Act as a world-class DSA instructor, competitive programming expert, senior frontend engineer, algorithm visualization specialist, full-stack developer, software architect and educational product designer.
+
+Your task is to build a complete, production-quality Data Structures and Algorithms learning platform inside my existing website, DEVLEARN.
+
+Feature name:
+
+**DEVLEARN DSA VISUAL LEARNING UNIVERSE**
+
+Tagline:
+
+Understand Every Algorithm. Visualize Every Step. Master Every Problem.
+
+This is not a normal DSA notes website.
+
+Build a complete interactive environment where students can learn every major DSA concept, understand how algorithms work through animations, practice hundreds of problems, write and execute code, compare approaches and master problem-solving.
+
+## CRITICAL REQUIREMENTS
+
+1. Cover the complete DSA curriculum from beginner to advanced.
+2. Include a target catalogue of 600 unique problems.
+3. Every problem must have a detailed solution and working visualization.
+4. Every topic must have interactive animations.
+5. Show the algorithm's internal working step by step.
+6. Support multiple programming languages.
+7. Show code execution and variable changes.
+8. Include animated arrays, pointers, linked lists, stacks, queues, trees, graphs, heaps and DP tables.
+9. Allow students to control animations manually.
+10. Connect progress, bookmarks, submissions and learning history to Supabase.
+11. Never use fake animations or static screenshots in place of actual algorithm execution.
+12. Never overwrite existing DEVLEARN features or database data.
+
+Before implementation, inspect the existing codebase and Supabase schema.
+
+---
+
+# PART 1 — DSA LEARNING DASHBOARD
+
+Create a premium interactive DSA dashboard.
+
+Dashboard components:
+
+- Overall DSA completion.
+- Total problems solved.
+- Easy problems solved.
+- Medium problems solved.
+- Hard problems solved.
+- Current learning streak.
+- Total practice time.
+- Topic-wise progress.
+- Algorithm mastery.
+- Weak topics.
+- Recommended next topic.
+- Daily challenge.
+- Weekly challenge.
+- Recent submissions.
+- Bookmarked problems.
+- Learning roadmap.
+
+Add an interactive DSA topic map showing dependencies between concepts.
+
+Example:
+
+Arrays → Two Pointers → Sliding Window → Prefix Sums
+
+Recursion → Backtracking → Trees → Graphs → Dynamic Programming
+
+Sorting → Binary Search → Binary Search on Answer
+
+Students should be able to see which topics are prerequisites for others.
+
+---
+
+# PART 2 — COMPLETE DSA CURRICULUM
+
+Create the following curriculum in a structured learning order.
+
+## MODULE 1: PROGRAMMING AND COMPLEXITY FUNDAMENTALS
+
+Topics:
+- Introduction to DSA.
+- Algorithms and data structures.
+- Time complexity.
+- Space complexity.
+- Big O notation.
+- Big Omega notation.
+- Big Theta notation.
+- Best, average and worst cases.
+- Constant complexity.
+- Logarithmic complexity.
+- Linear complexity.
+- Linearithmic complexity.
+- Quadratic complexity.
+- Exponential complexity.
+- Recursion complexity.
+- Amortized analysis.
+- Recurrence relations.
+- Basic mathematical analysis.
+
+Animations:
+- Compare algorithm execution growth.
+- Show operations as input size increases.
+- Animate nested loops.
+- Animate recursion call counts.
+- Compare time and space complexity.
+
+## MODULE 2: ARRAYS
+
+Topics:
+- Array fundamentals.
+- Static and dynamic arrays.
+- Traversal.
+- Insertion.
+- Deletion.
+- Updating.
+- Searching.
+- Reversing.
+- Rotating.
+- Merging.
+- Subarrays.
+- Prefix and suffix concepts.
+- Kadane's algorithm.
+- Frequency counting.
+- Difference arrays.
+- In-place operations.
+- Cyclic sort.
+- Dutch National Flag algorithm.
+
+Visualizations:
+- Animated array cells.
+- Index indicators.
+- Pointer movement.
+- Swapping.
+- Shifting.
+- Insertion and deletion.
+- Prefix and suffix arrays.
+- Subarray highlighting.
+- Step-by-step algorithm execution.
+
+## MODULE 3: STRINGS
+
+Topics:
+- String fundamentals.
+- String traversal.
+- Character frequency.
+- Palindromes.
+- Anagrams.
+- Substrings.
+- Subsequences.
+- String matching.
+- Pattern searching.
+- KMP.
+- Z algorithm.
+- Rabin-Karp.
+- String hashing.
+- Prefix functions.
+- Longest common prefix.
+- String transformations.
+
+Visualizations:
+- Character-by-character comparison.
+- Matching and mismatching positions.
+- Pattern movement.
+- Prefix and suffix tables.
+- String window highlighting.
+
+## MODULE 4: HASHING
+
+Topics:
+- Hash functions.
+- Hash maps.
+- Hash sets.
+- Collision handling.
+- Frequency maps.
+- Counting patterns.
+- Two-sum hashing.
+- Grouping.
+- Duplicate detection.
+- Prefix sum hashing.
+- Subarray sum counting.
+
+Visualizations:
+- Hash table buckets.
+- Key-value insertion.
+- Collision handling.
+- Lookup.
+- Deletion.
+- Frequency updates.
+
+## MODULE 5: MATHEMATICS AND BIT MANIPULATION
+
+Topics:
+- Prime numbers.
+- Sieve of Eratosthenes.
+- GCD and LCM.
+- Euclidean algorithm.
+- Modular arithmetic.
+- Fast exponentiation.
+- Factorials.
+- Combinatorics.
+- Binary representation.
+- Bitwise AND.
+- Bitwise OR.
+- Bitwise XOR.
+- Bitwise NOT.
+- Left and right shifts.
+- Set, clear and toggle bits.
+- Counting set bits.
+- Power of two.
+- Bitmasking.
+- XOR patterns.
+
+Visualizations:
+- Binary number conversion.
+- Bit-by-bit operations.
+- Sieve marking.
+- Euclidean algorithm execution.
+- Modular exponentiation.
+
+## MODULE 6: MATRICES
+
+Topics:
+- Matrix traversal.
+- Row-wise traversal.
+- Column-wise traversal.
+- Diagonal traversal.
+- Spiral traversal.
+- Matrix rotation.
+- Matrix transpose.
+- Matrix search.
+- Prefix sum matrices.
+- Grid problems.
+- Flood fill.
+- Multi-dimensional indexing.
+
+Visualizations:
+- Interactive matrix cells.
+- Animated row and column movement.
+- Spiral path.
+- Rotation.
+- Diagonal highlighting.
+- Grid traversal.
+
+## MODULE 7: TWO POINTERS
+
+Topics:
+- Opposite direction pointers.
+- Same direction pointers.
+- Fast and slow pointers.
+- Pair sum.
+- Triplet problems.
+- Removing duplicates.
+- Container with most water.
+- Three-sum.
+- Four-sum.
+- Partitioning.
+- In-place array operations.
+
+Visualizations:
+- Two movable pointers.
+- Pointer comparison.
+- Movement explanation.
+- Highlighted candidate elements.
+
+## MODULE 8: SLIDING WINDOW
+
+Topics:
+- Fixed-size window.
+- Variable-size window.
+- Maximum sum subarray.
+- Minimum size subarray.
+- Longest substring.
+- Distinct character windows.
+- Frequency-based windows.
+- Anagram windows.
+- Monotonic deque applications.
+
+Visualizations:
+- Animated window boundaries.
+- Window expansion.
+- Window contraction.
+- Running sum.
+- Frequency map changes.
+- Best answer updates.
+
+## MODULE 9: PREFIX SUMS
+
+Topics:
+- Prefix sums.
+- Suffix sums.
+- Range queries.
+- Difference arrays.
+- Prefix XOR.
+- 2D prefix sums.
+- Subarray sum problems.
+- Prefix sum with hashing.
+
+Visualizations:
+- Prefix array generation.
+- Range highlighting.
+- Running sum updates.
+- 2D matrix accumulation.
+
+## MODULE 10: SORTING ALGORITHMS
+
+Topics:
+- Bubble sort.
+- Selection sort.
+- Insertion sort.
+- Merge sort.
+- Quick sort.
+- Heap sort.
+- Counting sort.
+- Radix sort.
+- Bucket sort.
+- Shell sort.
+- Stability.
+- In-place sorting.
+- Comparison-based sorting.
+
+Visualizations:
+- Animated bars.
+- Comparisons.
+- Swaps.
+- Partitioning.
+- Recursive splitting.
+- Merging.
+- Heap operations.
+- Complexity comparison.
+
+## MODULE 11: BINARY SEARCH
+
+Topics:
+- Basic binary search.
+- Iterative binary search.
+- Recursive binary search.
+- Lower bound.
+- Upper bound.
+- First occurrence.
+- Last occurrence.
+- Search insertion position.
+- Search in rotated sorted array.
+- Search with duplicates.
+- Peak element.
+- Binary search on answer.
+- Minimum feasible answer.
+- Maximum feasible answer.
+- Search in 2D matrices.
+- Aggressive cows pattern.
+- Allocate books pattern.
+- Minimum capacity problems.
+
+Visualizations:
+- Low, mid and high pointers.
+- Highlighted search interval.
+- Discarded halves.
+- Midpoint calculations.
+- Search-space shrinking.
+- Feasibility testing.
+
+## MODULE 12: LINKED LISTS
+
+Topics:
+- Singly linked list.
+- Doubly linked list.
+- Circular linked list.
+- Insertion.
+- Deletion.
+- Traversal.
+- Reversal.
+- Middle node.
+- Cycle detection.
+- Floyd's algorithm.
+- Merge sorted lists.
+- Remove nth node.
+- Intersection.
+- Reordering.
+- Copy list with random pointer.
+
+Visualizations:
+- Animated nodes.
+- Pointer connections.
+- Head and tail.
+- Next and previous references.
+- Pointer reassignment.
+- Reversal.
+- Cycle creation and detection.
+
+## MODULE 13: STACKS
+
+Topics:
+- Stack fundamentals.
+- Push.
+- Pop.
+- Peek.
+- Array implementation.
+- Linked-list implementation.
+- Balanced parentheses.
+- Expression evaluation.
+- Infix, postfix and prefix.
+- Next greater element.
+- Previous greater element.
+- Stock span.
+- Largest rectangle in histogram.
+- Min stack.
+
+Visualizations:
+- Stack push and pop.
+- Top pointer.
+- Expression processing.
+- Monotonic stack operations.
+
+## MODULE 14: QUEUES AND DEQUES
+
+Topics:
+- Queue fundamentals.
+- Enqueue.
+- Dequeue.
+- Circular queue.
+- Deque.
+- Priority queue introduction.
+- Queue using stacks.
+- Stack using queues.
+- Sliding window maximum.
+
+Visualizations:
+- Front and rear pointers.
+- Queue operations.
+- Circular indexing.
+- Deque operations.
+- Priority ordering.
+
+## MODULE 15: MONOTONIC STACKS AND QUEUES
+
+Topics:
+- Increasing monotonic stack.
+- Decreasing monotonic stack.
+- Next greater element.
+- Next smaller element.
+- Previous greater element.
+- Previous smaller element.
+- Histogram problems.
+- Temperature problems.
+- Monotonic deque.
+- Window maximum.
+
+Visualizations:
+- Stack element removal.
+- Monotonic ordering.
+- Candidate tracking.
+- Window movement.
+
+## MODULE 16: RECURSION
+
+Topics:
+- Recursion fundamentals.
+- Base cases.
+- Recursive calls.
+- Call stack.
+- Tree recursion.
+- Tail recursion.
+- Multiple recursion.
+- Recurrence relations.
+- Recursion complexity.
+- Memoization introduction.
+
+Visualizations:
+- Animated call stack.
+- Call and return.
+- Stack frames.
+- Base case.
+- Recursive branching.
+- Return values.
+
+## MODULE 17: BACKTRACKING
+
+Topics:
+- Backtracking fundamentals.
+- Subsets.
+- Subsequences.
+- Permutations.
+- Combination sum.
+- N-Queens.
+- Sudoku solver.
+- Rat in a maze.
+- Word search.
+- Palindrome partitioning.
+- Constraint-based search.
+
+Visualizations:
+- Recursive decision trees.
+- Choose.
+- Explore.
+- Undo.
+- Pruning.
+- Solution paths.
+- Backtracking animation.
+
+## MODULE 18: TREES
+
+Topics:
+- Tree fundamentals.
+- Root.
+- Parent.
+- Child.
+- Leaf.
+- Height.
+- Depth.
+- Level.
+- Subtree.
+- Binary trees.
+- Full binary trees.
+- Complete binary trees.
+- Perfect binary trees.
+- Balanced trees.
+- Tree construction.
+
+Traversals:
+- Preorder.
+- Inorder.
+- Postorder.
+- Level order.
+- Zigzag traversal.
+- Boundary traversal.
+- Vertical order.
+- Top view.
+- Bottom view.
+- Right view.
+- Left view.
+
+Advanced:
+- Diameter.
+- Maximum path sum.
+- Balanced tree checking.
+- Lowest common ancestor.
+- Width of binary tree.
+- Serialize and deserialize.
+- Build tree from traversals.
+- Morris traversal.
+
+Visualizations:
+- Animated tree nodes.
+- Edge highlighting.
+- Traversal order.
+- Queue and stack states.
+- Recursive tree execution.
+- Height calculations.
+- Path highlighting.
+
+## MODULE 19: BINARY SEARCH TREES
+
+Topics:
+- BST fundamentals.
+- Search.
+- Insert.
+- Delete.
+- Minimum and maximum.
+- Validate BST.
+- Floor and ceiling.
+- Kth smallest.
+- Kth largest.
+- Inorder successor.
+- Inorder predecessor.
+- Lowest common ancestor.
+- BST construction.
+- Balanced BST.
+
+Visualizations:
+- Animated BST insertion.
+- Search path.
+- Node deletion.
+- Tree restructuring.
+- Inorder traversal.
+- Highlighted target nodes.
+
+## MODULE 20: ADVANCED TREE STRUCTURES
+
+Topics:
+- AVL trees.
+- Rotations.
+- Red-black tree fundamentals.
+- Segment trees.
+- Lazy propagation.
+- Fenwick tree / Binary Indexed Tree.
+- Range queries.
+- Range updates.
+- Sparse tables.
+- Tree diameter.
+- Euler tour.
+- Binary lifting.
+- Heavy-light decomposition fundamentals.
+
+Visualizations:
+- AVL rotations.
+- Segment tree construction.
+- Range queries.
+- Fenwick tree updates.
+- Tree path queries.
+
+## MODULE 21: HEAPS AND PRIORITY QUEUES
+
+Topics:
+- Min heap.
+- Max heap.
+- Heap construction.
+- Heapify.
+- Insertion.
+- Deletion.
+- Heap sort.
+- Kth largest.
+- Kth smallest.
+- Top K elements.
+- Merge K sorted lists.
+- Median from data stream.
+- Priority queue applications.
+
+Visualizations:
+- Animated heap trees.
+- Array representation.
+- Heapify operations.
+- Parent-child relationships.
+- Swapping.
+- Priority ordering.
+
+## MODULE 22: GRAPHS
+
+Topics:
+- Graph fundamentals.
+- Directed graphs.
+- Undirected graphs.
+- Weighted graphs.
+- Unweighted graphs.
+- Adjacency matrix.
+- Adjacency list.
+- Edge list.
+- Degree.
+- Connected components.
+
+Traversals:
+- BFS.
+- DFS.
+- Iterative DFS.
+- Recursive DFS.
+- Connected components.
+- Cycle detection.
+- Bipartite checking.
+
+Advanced:
+- Topological sorting.
+- Kahn's algorithm.
+- DFS topological sort.
+- Union-Find.
+- Disjoint Set Union.
+- Path compression.
+- Union by rank.
+- Union by size.
+- Kruskal's algorithm.
+- Prim's algorithm.
+- Dijkstra's algorithm.
+- Bellman-Ford.
+- Floyd-Warshall.
+- Shortest paths in DAG.
+- Strongly connected components.
+- Kosaraju.
+- Tarjan fundamentals.
+- Bridges.
+- Articulation points.
+- Minimum spanning tree.
+
+Visualizations:
+- Interactive graph canvas.
+- Draggable nodes.
+- Connectable edges.
+- Weighted edges.
+- BFS queue.
+- DFS stack.
+- Visited nodes.
+- Parent tracking.
+- Distance updates.
+- Shortest path highlighting.
+- Union-Find component groups.
+- Topological ordering.
+- MST construction.
+
+## MODULE 23: GREEDY ALGORITHMS
+
+Topics:
+- Greedy fundamentals.
+- Activity selection.
+- Interval scheduling.
+- Fractional knapsack.
+- Job sequencing.
+- Meeting rooms.
+- Minimum platforms.
+- Jump game.
+- Gas station.
+- Huffman coding.
+- Greedy proofs and exchange arguments.
+
+Visualizations:
+- Decision selection.
+- Sorting intervals.
+- Chosen and rejected activities.
+- Priority-based decisions.
+
+## MODULE 24: INTERVAL PROBLEMS
+
+Topics:
+- Merge intervals.
+- Insert interval.
+- Non-overlapping intervals.
+- Meeting rooms.
+- Minimum meeting rooms.
+- Interval intersections.
+- Maximum overlapping intervals.
+- Sweep line fundamentals.
+
+Visualizations:
+- Number-line intervals.
+- Overlapping sections.
+- Sorting and merging.
+- Sweep line movement.
+
+## MODULE 25: DYNAMIC PROGRAMMING
+
+Topics:
+- DP fundamentals.
+- Overlapping subproblems.
+- Optimal substructure.
+- Memoization.
+- Tabulation.
+- State definition.
+- Transition definition.
+- Base cases.
+- Space optimization.
+
+1D DP:
+- Fibonacci.
+- Climbing stairs.
+- House robber.
+- Minimum cost climbing stairs.
+- Maximum sum non-adjacent.
+
+2D DP:
+- Grid paths.
+- Unique paths.
+- Minimum path sum.
+- Obstacles.
+- Matrix DP.
+
+Knapsack:
+- 0/1 knapsack.
+- Unbounded knapsack.
+- Subset sum.
+- Equal partition.
+- Target sum.
+- Coin change.
+- Rod cutting.
+
+Subsequence DP:
+- LIS.
+- LCS.
+- Longest common substring.
+- Edit distance.
+- Distinct subsequences.
+- Longest palindromic subsequence.
+
+Advanced DP:
+- DP on trees.
+- DP on graphs where applicable.
+- Interval DP.
+- Bitmask DP.
+- Digit DP.
+- DP with state compression.
+- Stock buy and sell.
+- Palindrome partitioning.
+- Matrix chain multiplication.
+
+Visualizations:
+- Animated DP tables.
+- Cell-by-cell filling.
+- Current state highlighting.
+- Transition arrows.
+- Recursion-to-memoization comparison.
+- Tabulation comparison.
+- Space optimization.
+- Reconstructed solution paths.
+
+## MODULE 26: TRIES
+
+Topics:
+- Trie fundamentals.
+- Insert.
+- Search.
+- Prefix search.
+- Delete.
+- Word dictionary.
+- Prefix matching.
+- Word search.
+- XOR trie.
+- Binary trie.
+- Maximum XOR.
+- Autocomplete applications.
+
+Visualizations:
+- Animated trie nodes.
+- Character edges.
+- Word paths.
+- End-of-word markers.
+- Prefix highlighting.
+- Insert and search operations.
+
+## MODULE 27: ADVANCED ALGORITHMS AND COMPETITIVE PROGRAMMING
+
+Topics:
+- Divide and conquer.
+- Meet in the middle.
+- Coordinate compression.
+- Sweep line.
+- Offline queries.
+- Mo's algorithm.
+- KMP applications.
+- Z algorithm applications.
+- Rolling hash.
+- Advanced graph algorithms.
+- Advanced tree algorithms.
+- Mathematical optimization.
+- Bitmask optimization.
+- Amortized data structures.
+- Randomized algorithm fundamentals.
+
+Add clearly marked advanced and competitive-programming levels.
+
+---
+
+# PART 3 — TARGET OF 600 UNIQUE PROBLEMS
+
+Create a structured problem catalogue containing exactly 600 curated unique DSA problems.
+
+Suggested distribution:
+
+| Topic group | Target problems |
+|---|---:|
+| Fundamentals, complexity and math | 20 |
+| Arrays | 45 |
+| Strings and hashing | 40 |
+| Matrices and bit manipulation | 25 |
+| Two pointers, sliding window and prefix sums | 45 |
+| Sorting and binary search | 40 |
+| Linked lists | 25 |
+| Stacks, queues and monotonic structures | 35 |
+| Recursion and backtracking | 35 |
+| Trees and BST | 55 |
+| Advanced tree structures | 20 |
+| Heaps and priority queues | 20 |
+| Graphs | 55 |
+| Greedy and intervals | 30 |
+| Dynamic programming | 75 |
+| Tries | 15 |
+| Advanced algorithms | 20 |
+| **TOTAL** | **600** |
+
+Each problem must be unique and categorized.
+
+Difficulty:
+- Easy.
+- Medium.
+- Hard.
+
+Include:
+- Beginner practice.
+- Pattern-based problems.
+- Interview problems.
+- Advanced problems.
+- Competitive programming problems.
+
+Avoid duplicate problems with different titles.
+
+Each problem should include:
+- Unique problem ID.
+- Problem title.
+- Topic.
+- Subtopic.
+- Difficulty.
+- Problem statement.
+- Input format.
+- Output format.
+- Constraints.
+- Example inputs.
+- Example outputs.
+- Explanation.
+- Test cases.
+- Expected complexity.
+- Hints.
+- Solution approaches.
+- Reference code.
+- Related concepts.
+- Prerequisites.
+
+Use original problem statements or appropriately licensed sources. Maintain source attribution where applicable. Do not copy proprietary problem banks.
+
+Do not generate 600 shallow placeholders. Each problem must have a validated problem statement and correct solution.
+
+---
+
+# PART 4 — ADVANCED ALGORITHM VISUALIZATION ENGINE
+
+This is the most important part of DEVLEARN DSA.
+
+Build a reusable visualization engine capable of representing different data structures and algorithm operations.
+
+Every supported problem must have a meaningful visual execution when an algorithm visualization is available.
+
+## A. ARRAY VISUALIZER
+
+Show:
+- Array cells.
+- Indices.
+- Values.
+- Active pointers.
+- Comparisons.
+- Swaps.
+- Insertions.
+- Deletions.
+- Subarrays.
+- Prefix sums.
+- Window boundaries.
+
+## B. POINTER VISUALIZER
+
+Show:
+- Left pointer.
+- Right pointer.
+- Slow pointer.
+- Fast pointer.
+- Pointer movement.
+- Comparison results.
+- Pointer updates.
+
+## C. LINKED LIST VISUALIZER
+
+Show:
+- Nodes.
+- Values.
+- Next pointers.
+- Previous pointers.
+- Head.
+- Tail.
+- Null references.
+- Pointer reassignment.
+- Reversal.
+
+## D. STACK AND QUEUE VISUALIZER
+
+Show:
+- Push.
+- Pop.
+- Enqueue.
+- Dequeue.
+- Top.
+- Front.
+- Rear.
+- Current state.
+
+## E. RECURSION TREE VISUALIZER
+
+Show:
+- Recursive calls.
+- Child calls.
+- Call stack.
+- Base case.
+- Return values.
+- Backtracking.
+- Call depth.
+
+Allow students to expand and collapse branches.
+
+## F. TREE VISUALIZER
+
+Show:
+- Node creation.
+- Node values.
+- Edges.
+- Parent-child relationships.
+- Traversal order.
+- Search path.
+- Insertion.
+- Deletion.
+- Rotation.
+- Height and balance.
+- LCA path.
+
+Use animated SVG or Canvas rendering with smooth transitions.
+
+## G. HEAP VISUALIZER
+
+Show both:
+- Binary tree representation.
+- Array representation.
+
+Animate:
+- Insert.
+- Heapify.
+- Remove root.
+- Parent-child comparisons.
+- Swaps.
+
+## H. GRAPH VISUALIZER
+
+Provide an interactive graph canvas.
+
+Allow:
+- Add nodes.
+- Remove nodes.
+- Add edges.
+- Remove edges.
+- Change weights.
+- Select source.
+- Select destination.
+
+Animate:
+- BFS.
+- DFS.
+- Cycle detection.
+- Topological sort.
+- Dijkstra.
+- Bellman-Ford.
+- Floyd-Warshall.
+- Kruskal.
+- Prim.
+- Union-Find.
+
+Display visited nodes, queues, stacks, distances and parent arrays.
+
+## I. DYNAMIC PROGRAMMING VISUALIZER
+
+Show:
+- DP arrays.
+- DP matrices.
+- Current cell.
+- Previous states.
+- Transition arrows.
+- Recurrence formulas.
+- Base cases.
+- Reconstructed answer.
+
+Animate table filling one cell at a time.
+
+## J. TRIE VISUALIZER
+
+Show:
+- Nodes.
+- Character edges.
+- End-of-word markers.
+- Insert paths.
+- Search paths.
+- Prefix matches.
+- XOR trie bit traversal.
+
+---
+
+# PART 5 — STEP-BY-STEP ANIMATION CONTROLS
+
+Every visualized algorithm should support:
+
+- Play.
+- Pause.
+- Resume.
+- Next step.
+- Previous step.
+- Restart.
+- Speed control.
+- Animation timeline.
+- Step counter.
+- Jump to selected step.
+- Reset input.
+
+Speed settings:
+- 0.25x.
+- 0.5x.
+- 1x.
+- 1.5x.
+- 2x.
+- 4x.
+
+Add a detailed explanation panel.
+
+For each step show:
+1. Current operation.
+2. Current variables.
+3. Data structure state.
+4. Comparison being performed.
+5. Why this operation is happening.
+6. What changes next.
+7. Current complexity implications where relevant.
+
+The animation must be driven by actual algorithm execution or validated trace events.
+
+Do not create unrelated visual animations that merely resemble the algorithm.
+
+---
+
+# PART 6 — CODE EDITOR AND EXECUTION
+
+Create an integrated code editor.
+
+Support:
+- Python.
+- Java.
+- C++.
+- JavaScript.
+
+Optional:
+- C.
+- SQL for database practice problems.
+
+Editor features:
+- Syntax highlighting.
+- Line numbers.
+- Code completion where supported.
+- Input editor.
+- Output console.
+- Run button.
+- Submit button.
+- Reset code.
+- Copy code.
+- Language selector.
+- Test case results.
+- Error explanations.
+
+Use a secure isolated code execution provider or sandbox.
+
+Never run arbitrary submitted code directly inside the main application server.
+
+For every problem:
+- Show starter code.
+- Show reference solution.
+- Allow custom code.
+- Run sample tests.
+- Run hidden tests securely.
+- Display pass/fail.
+- Display runtime and memory information when supplied by the execution provider.
+
+Keep hidden test cases protected.
+
+---
+
+# PART 7 — MULTI-APPROACH SOLUTIONS
+
+Where a problem has multiple meaningful approaches, show them separately.
+
+Example: Two Sum
+
+1. Brute force.
+2. Sorting and two pointers.
+3. Hash map.
+
+For each approach display:
+- Explanation.
+- Code.
+- Animation.
+- Time complexity.
+- Space complexity.
+- Advantages.
+- Disadvantages.
+
+Allow side-by-side comparison.
+
+Explain why an optimized approach is better for the given constraints.
+
+Never claim an approach is optimal without justification.
+
+---
+
+# PART 8 — STEP-BY-STEP CODE TRACE
+
+Create a code execution trace panel.
+
+Show:
+- Current line.
+- Current function.
+- Variable values.
+- Loop iteration.
+- Call stack.
+- Data structure contents.
+- Return values.
+
+Example:
+
+For binary search:
+
+low = 0
+high = 9
+mid = 4
+
+Show the array and highlight all three indices.
+
+Explain the comparison.
+
+Update the search interval.
+
+Continue until the answer is found or the interval is empty.
+
+Connect code-line highlighting to the animation state.
+
+For languages where exact tracing is not supported, use validated language-specific execution traces or a clear pseudocode trace. Do not pretend an approximate trace is exact source-level execution.
+
+---
+
+# PART 9 — AI DSA MENTOR
+
+Create an AI DSA tutor.
+
+Students can ask:
+- Explain this topic.
+- Explain this code.
+- Why is this approach correct?
+- Why does my solution fail?
+- Give me a hint.
+- Explain the time complexity.
+- Compare two approaches.
+- Show a dry run.
+- Generate a similar problem.
+- Explain in Telugu.
+- Explain in Hindi.
+- Explain in simple English.
+
+AI should use the selected problem and actual code context.
+
+Provide graduated hints:
+1. Conceptual hint.
+2. Approach hint.
+3. Data structure hint.
+4. Algorithm hint.
+5. Detailed explanation.
+
+Do not reveal the full solution immediately unless requested.
+
+---
+
+# PART 10 — PATTERN LEARNING SYSTEM
+
+Create a dedicated DSA Pattern Master section.
+
+Teach important patterns with:
+- Pattern definition.
+- When to use it.
+- How to identify it.
+- Common clues.
+- Typical templates.
+- Related problems.
+- Visual examples.
+- Common mistakes.
+
+Include patterns such as:
+- Two pointers.
+- Sliding window.
+- Fast and slow pointers.
+- Prefix sum.
+- Hashing.
+- Binary search.
+- Binary search on answer.
+- Monotonic stack.
+- Monotonic queue.
+- Merge intervals.
+- Cyclic sort.
+- In-place reversal.
+- Tree BFS.
+- Tree DFS.
+- Graph BFS.
+- Graph DFS.
+- Topological sort.
+- Union-Find.
+- Backtracking.
+- Divide and conquer.
+- Greedy.
+- Dynamic programming.
+- Bitmasking.
+- Trie.
+- Sweep line.
+
+Connect every pattern to related problems in the 600-problem catalogue.
+
+---
+
+# PART 11 — DSA LEARNING ROADMAP
+
+Build a structured learning journey.
+
+Each topic must have:
+
+1. Prerequisites.
+2. Concept explanation.
+3. Animated demonstration.
+4. Algorithm explanation.
+5. Pseudocode.
+6. Code implementation.
+7. Complexity analysis.
+8. Worked example.
+9. Practice problems.
+10. Topic test.
+11. Revision.
+12. Mastery checkpoint.
+
+Students should be able to:
+- Follow recommended order.
+- Select any unlocked or accessible topic.
+- Learn independently.
+- Resume from the last step.
+- Mark concepts completed.
+- Revisit earlier topics.
+
+If students skip prerequisites, display a warning and recommend prerequisite material without unnecessarily blocking access.
+
+---
+
+# PART 12 — PERSONALIZED DSA PROGRESS
+
+Track:
+- Topic completion.
+- Concepts completed.
+- Problems attempted.
+- Problems solved.
+- Successful submissions.
+- Failed submissions.
+- Hints used.
+- Time spent.
+- Difficulty mastered.
+- Pattern recognition.
+- Revision history.
+
+Create a DSA skill map.
+
+Identify weak topics and recommend practice.
+
+Only mark a problem solved after successful server-validated evaluation.
+
+---
+
+# PART 13 — INTERVIEW PREPARATION
+
+Create dedicated DSA interview practice.
+
+Features:
+- Random DSA questions.
+- Company-style problem categories.
+- Timed coding rounds.
+- Complexity explanation.
+- Problem-solving evaluation.
+- AI follow-up questions.
+- Mock DSA interviews.
+
+Allow students to explain their approach before writing code.
+
+Evaluate:
+- Correctness.
+- Edge cases.
+- Complexity.
+- Code quality.
+- Problem-solving reasoning.
+
+Do not claim company questions are official unless verified.
+
+---
+
+# PART 14 — ADMIN DSA CONTENT MANAGEMENT
+
+Create an administrator interface.
+
+Admins can:
+- Add topics.
+- Edit topics.
+- Add subtopics.
+- Add problems.
+- Edit problem statements.
+- Upload diagrams.
+- Add reference solutions.
+- Add test cases.
+- Configure visualizer types.
+- Configure animation steps.
+- Publish and unpublish content.
+- Manage curriculum order.
+- Review problem quality.
+
+Support bulk import from validated JSON or CSV.
+
+Every imported problem must pass schema validation and solution tests before publication.
+
+---
+
+# PART 15 — DATABASE INTEGRATION
+
+Inspect the existing Supabase schema before modifications.
+
+Reuse existing profiles, courses, skills, progress and achievement records.
+
+Create or extend suitable entities for:
+
+- DSA topics.
+- DSA subtopics.
+- Topic dependencies.
+- DSA patterns.
+- Problems.
+- Problem tags.
+- Problem examples.
+- Test cases.
+- Reference solutions.
+- Solution languages.
+- Algorithm traces.
+- Learning lessons.
+- Visualizer configurations.
+- Student topic progress.
+- Student problem attempts.
+- Submissions.
+- Bookmarks.
+- Daily challenges.
+- Topic assessments.
+- Interview practice sessions.
+- Learning analytics.
+
+Use proper UUIDs, foreign keys, timestamps, indexes and constraints.
+
+Implement RLS for all student-owned data.
+
+Do not expose hidden test cases, answer keys or administrator-only content through public client queries.
+
+Use secure backend evaluation and score validation.
+
+Never expose Supabase service role keys.
+
+---
+
+# PART 16 — TECHNICAL IMPLEMENTATION
+
+Reuse the existing technology stack.
+
+Preferred technologies if compatible:
+
+Frontend:
+- React.
+- TypeScript.
+- Tailwind CSS.
+
+Visualizations:
+- SVG.
+- Canvas where appropriate.
+- D3.js where useful.
+- React Flow for suitable node-based visualizations.
+- Framer Motion for transitions.
+
+Code editor:
+- Monaco Editor or equivalent.
+
+Backend:
+- Existing backend architecture.
+- Supabase.
+- PostgreSQL.
+- Secure API endpoints.
+
+Code execution:
+- Isolated execution service.
+- Time limits.
+- Memory limits.
+- Network restrictions.
+- Submission validation.
+
+Use reusable visualizer components.
+
+Do not build 600 separate hardcoded visualization components.
+
+Build a common trace-based visualization architecture with adapters for:
+- Arrays.
+- Pointers.
+- Linked lists.
+- Stacks and queues.
+- Recursion.
+- Trees.
+- Heaps.
+- Graphs.
+- Matrices.
+- DP tables.
+- Tries.
+
+---
+
+# PART 17 — PERFORMANCE AND ACCESSIBILITY
+
+Requirements:
+- Smooth animations.
+- Efficient rendering.
+- Responsive visualizations.
+- Large-input safeguards.
+- Mobile support.
+- Keyboard accessibility.
+- Accessible contrast.
+- Reduced-motion setting.
+- Clear labels.
+- Screen-reader-friendly controls.
+
+Allow students to disable animations and use a text-based step trace.
+
+Do not make large graph or tree visualizations freeze the browser.
+
+---
+
+# PART 18 — QUALITY ASSURANCE
+
+Test the complete user journey:
+
+1. Student opens DSA Universe.
+2. Selects a topic.
+3. Reads the concept.
+4. Starts an animation.
+5. Pauses and resumes.
+6. Changes animation speed.
+7. Moves backward and forward.
+8. Reads the code trace.
+9. Changes programming language.
+10. Writes custom code.
+11. Executes test cases.
+12. Submits a solution.
+13. Receives results.
+14. Saves a bookmark.
+15. Completes a topic test.
+16. Progress is stored in Supabase.
+17. Student returns and resumes learning.
+
+Test representative algorithms from every visualizer family.
+
+Verify algorithm correctness against known examples and edge cases.
+
+Never mark a problem as fully visualized if its animation, trace and code mapping have not been validated.
+
+---
+
+# PART 19 — DEVELOPMENT PHASES
+
+PHASE 1:
+- Inspect current repository.
+- Inspect database.
+- DSA dashboard.
+- Curriculum structure.
+- Topic dependency system.
+
+PHASE 2:
+- Array visualizer.
+- String visualizer.
+- Hashing visualizer.
+- Pointer visualizer.
+- Sorting visualizer.
+- Binary search visualizer.
+
+PHASE 3:
+- Linked list.
+- Stack.
+- Queue.
+- Recursion.
+- Backtracking.
+
+PHASE 4:
+- Tree.
+- BST.
+- AVL.
+- Heap.
+- Trie.
+
+PHASE 5:
+- Graph visualizer.
+- BFS.
+- DFS.
+- Topological sort.
+- DSU.
+- Shortest paths.
+- MST.
+
+PHASE 6:
+- DP arrays.
+- DP matrices.
+- Knapsack.
+- LIS.
+- LCS.
+- Advanced DP.
+
+PHASE 7:
+- Code editor.
+- Secure execution.
+- Code trace.
+- Multi-language solutions.
+- Problem submission.
+
+PHASE 8:
+- Populate and validate 600 unique problems.
+- Add patterns.
+- AI DSA Mentor.
+- Interview practice.
+- Learning analytics.
+
+PHASE 9:
+- Full testing.
+- Mobile optimization.
+- Security.
+- Performance.
+- Production deployment.
+
+Complete and test each phase before proceeding.
+
+---
+
+# FINAL EXECUTION COMMAND
+
+Start by inspecting the existing DEVLEARN repository and Supabase database.
+
+Do not generate a static design or a single massive code dump.
+
+First produce:
+1. Existing architecture report.
+2. Proposed DSA module architecture.
+3. Curriculum structure.
+4. Visualization engine architecture.
+5. Database migration plan.
+6. Secure code execution plan.
+7. Development phase checklist.
+
+Then begin implementation.
+
+**FINAL GOAL: Build DEVLEARN into a complete A–Z DSA learning universe with 600 unique validated problems, fully interactive algorithm visualizations, animated trees and graphs, code execution, step-by-step traces, multiple programming languages, AI tutoring and personalized progress tracking. Every student should be able to see exactly how an algorithm works, understand why it works, implement it and master it.**

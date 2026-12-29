@@ -30,7 +30,7 @@ import { useApp } from '../context/AppContext';
 import { devlearnFetch } from '../lib/studentClient';
 import type { CareerRole, RoadmapSkill, VideoLanguage } from '../types';
 
-// Shared styling helpers matching DEVLEARN cosmic midnight theme
+// Shared styling helpers matching NEXORA cosmic midnight theme
 const CARD_CLS =
   'rounded-2xl border border-white/10 bg-[#121629]/80 p-5 sm:p-6 shadow-xl shadow-black/25 backdrop-blur-md';
 const INPUT_CLS =
@@ -119,7 +119,7 @@ export function CareerGapAnalyzerPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-violet-300">
-            DEVLEARN Career Intelligence
+            NEXORA Career Intelligence
           </p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-white">
             AI Career Gap Analyzer
@@ -145,7 +145,7 @@ export function CareerGapAnalyzerPage() {
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
         <span>
           <strong>Honesty Notice:</strong> Skills entered here are strictly <strong>self-reported</strong> and are not
-          marked as verified. Complete DEVLEARN Proof-of-Skill assignments or 3-round Assessment Center exams to prove proficiency.
+          marked as verified. Complete NEXORA Proof-of-Skill assignments or 3-round Assessment Center exams to prove proficiency.
         </span>
       </div>
 
@@ -494,7 +494,7 @@ export function ProofOfSkillPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">
-            DEVLEARN Career Intelligence
+            NEXORA Career Intelligence
           </p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-white">Proof-of-Skill System</h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-300">
@@ -900,7 +900,7 @@ export function ExecutionEnginePage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-cyan-300">
-            DEVLEARN Career Intelligence
+            NEXORA Career Intelligence
           </p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-white">
             Personal Career Execution Engine
@@ -1301,7 +1301,7 @@ export function OpportunityMatcherPage() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       <div>
         <p className="text-xs font-semibold uppercase tracking-widest text-amber-300">
-          DEVLEARN Career Intelligence
+          NEXORA Career Intelligence
         </p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-white">Real Opportunity Matcher</h1>
         <p className="mt-2 max-w-2xl text-sm text-slate-300">
@@ -1419,7 +1419,7 @@ export function OpportunityMatcherPage() {
 }
 
 // ============================================================================
-// 5. DEVLEARN CAREER PASSPORT (/passport & /passport/:handle)
+// 5. NEXORA CAREER PASSPORT (/passport & /passport/:handle)
 // ============================================================================
 interface PassportProject {
   id: string;
@@ -1613,7 +1613,7 @@ export function CareerPassportPage({ handleParam }: { handleParam?: string }) {
                 <div>
                   <span className="inline-flex items-center gap-1.5 rounded-md border border-violet-400/30 bg-violet-500/15 px-2 py-0.5 text-[11px] font-medium text-violet-200">
                     <UserCheck className="h-3.5 w-3.5" />
-                    DEVLEARN Career Passport
+                    NEXORA Career Passport
                   </span>
                   <h1 className="mt-2 text-3xl font-bold text-white">{publicData.fullName}</h1>
                   <p className="text-sm text-violet-200">{publicData.headline}</p>
@@ -1660,7 +1660,7 @@ export function CareerPassportPage({ handleParam }: { handleParam?: string }) {
               <div className={CARD_CLS}>
                 <div className="flex items-center gap-2 text-emerald-300">
                   <Award className="h-4 w-4" />
-                  <h2 className="text-sm font-semibold">Verified DEVLEARN Certificates</h2>
+                  <h2 className="text-sm font-semibold">Verified NEXORA Certificates</h2>
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   {publicData.certificates.map((cert) => (
@@ -1739,11 +1739,11 @@ export function CareerPassportPage({ handleParam }: { handleParam?: string }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-fuchsia-300">
-            DEVLEARN Career Intelligence
+            NEXORA Career Intelligence
           </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-white">DEVLEARN Career Passport</h1>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-white">NEXORA Career Passport</h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-300">
-            Create a shareable professional profile linking your goals, projects, resume summary, and verified DEVLEARN
+            Create a shareable professional profile linking your goals, projects, resume summary, and verified NEXORA
             certificates with granular privacy toggles.
           </p>
         </div>
@@ -1952,7 +1952,7 @@ export function CareerPassportPage({ handleParam }: { handleParam?: string }) {
                 ['showGoals', 'Show Career Goals'],
                 ['showSkills', 'Show Listed Skills'],
                 ['showProjects', 'Show Projects'],
-                ['showCertificates', 'Show Valid DEVLEARN Certificates'],
+                ['showCertificates', 'Show Valid NEXORA Certificates'],
                 ['showResume', 'Show Resume Summary'],
               ] as Array<[keyof PassportPrivacy, string]>
             ).map(([key, label]) => (
@@ -1976,8 +1976,8 @@ export function CareerPassportPage({ handleParam }: { handleParam?: string }) {
             </button>
 
             <p className="text-[11px] leading-relaxed text-slate-400">
-              Valid certificates earned in the DEVLEARN Assessment Center automatically attach to your passport when
-              &ldquo;Show Valid DEVLEARN Certificates&rdquo; is enabled.
+              Valid certificates earned in the NEXORA Assessment Center automatically attach to your passport when
+              &ldquo;Show Valid NEXORA Certificates&rdquo; is enabled.
             </p>
           </div>
         </div>

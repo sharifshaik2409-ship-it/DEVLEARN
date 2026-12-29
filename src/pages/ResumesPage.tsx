@@ -22,6 +22,13 @@ import { evaluateAtsReadability } from '../lib/atsScore';
 import { exportResumeToDocx } from '../lib/exportDocx';
 import { loadAutofillData, saveAutofillData } from '../lib/cookiePrefs';
 import type { ExperienceLevel, ResumeData, ResumeTemplateId } from '../types';
+import { Resume3DGallery } from '../components/resume/Resume3DGallery';
+import { ResumeTemplateRenderer } from '../components/resume/ResumeTemplateRenderer';
+import {
+  RESUME_TEMPLATES_35,
+  buildSampleResumeForTemplate,
+  getTemplateSpecById,
+} from '../data/resumeTemplates35';
 
 interface TemplateStageMeta {
   id: ResumeTemplateId;
@@ -299,6 +306,11 @@ export function ResumeLibraryPage() {
         </div>
       </div>
 
+      {/* 3D Animated 35-Template HTML/CSS Gallery */}
+      <Resume3DGallery
+        onSelectTemplate={(tplId) => navigate(`/resume-builder?template=${encodeURIComponent(tplId)}`)}
+      />
+
       {/* Beginner -> Advanced Template Graph */}
       <ResumeTemplateGraph
         activeTemplateId={expFilter === 'All' ? activeSample?.templateId || 'ats-classic' : TEMPLATE_PROGRESSION.find((t) => t.levelLabel === expFilter)?.id || 'All'}
@@ -477,7 +489,7 @@ export function ResumeLibraryPage() {
                       <h3 className="font-display text-sm sm:text-[15px] font-bold text-slate-900 border-b border-slate-300 pb-1.5 mb-2">
                         Certifications &amp; Languages
                       </h3>
-                      <p className="text-slate-700 leading-relaxed">DEVLEARN Skill Assessment Certificate · NPTEL Track</p>
+                      <p className="text-slate-700 leading-relaxed">NEXORA Skill Assessment Certificate · NPTEL Track</p>
                       <p className="text-xs text-slate-600 mt-0.5">Languages: English, Hindi, Telugu</p>
                     </div>
                   </div>
@@ -610,10 +622,24 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
 
   const params = new URLSearchParams(queryString || '');
   const initialSampleId = params.get('sample');
+  const initialTemplateId = params.get('template');
   const shouldHighlightAts = params.get('check') === 'ats';
 
   const [resume, setResume] = useState<ResumeData>(() => {
     const saved = loadAutofillData();
+    const tpl35 = getTemplateSpecById(initialTemplateId);
+    if (tpl35) {
+      const base = buildSampleResumeForTemplate(tpl35);
+      return {
+        ...base,
+        fullName: profile?.displayName || saved.fullName || base.fullName,
+        email: profile?.email || saved.email || base.email,
+        phone: saved.phone || base.phone,
+        location: saved.location || base.location,
+        linkedin: saved.linkedin || base.linkedin,
+        github: saved.github || base.github,
+      };
+    }
     const sample = RESUME_SAMPLES.find((s) => s.id === initialSampleId);
     if (sample) {
       return {
@@ -659,7 +685,7 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
           link: 'https://github.com/your-username',
           description: h,
         })),
-        certifications: `DEVLEARN ${sample.roleCategory} Skill Assessment Certificate\nOnline Specialization / NPTEL Coursework`,
+        certifications: `NEXORA ${sample.roleCategory} Skill Assessment Certificate\nOnline Specialization / NPTEL Coursework`,
         achievements: 'Top finalist in college hackathon / technical symposium.\nCompleted structured learning roadmap with practical capstone projects.',
         languagesSpoken: 'English, Hindi, Telugu',
         interests: 'Open Source, System Design, Technical Writing',
@@ -719,7 +745,7 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
             link: 'https://github.com/your-username',
             description: h,
           })),
-      certifications: prev.certifications || `DEVLEARN Skill Assessment Certificate\nCloud / Core Track Certification`,
+      certifications: prev.certifications || `NEXORA Skill Assessment Certificate\nCloud / Core Track Certification`,
       achievements: prev.achievements || 'Finalist at campus hackathon · Solved 250+ coding practice problems',
       languagesSpoken: prev.languagesSpoken || 'English, Hindi, Telugu',
       interests: prev.interests || 'Building Tools, AI Workflows, Mentoring Peers',
@@ -1119,9 +1145,31 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
         {/* Enlarged Live Printable A4 Resume Paper */}
         <div className={`${paperSize === 'wide' ? 'xl:col-span-12' : 'xl:col-span-7'} sticky top-20 space-y-3`}>
           <div className="no-print flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-light-surface-container-low dark:bg-[#130A30] border border-light-outline-variant dark:border-violet-400/30 text-xs">
-            <span className="font-semibold text-light-on-surface dark:text-white">
-              Paper Preview Size
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-light-on-surface dark:text-white">
+                Layout:
+              </span>
+              <select
+                value={resume.templateId}
+                onChange={(e) => update('templateId', e.target.value)}
+                aria-label="Choose resume template layout"
+                className="rounded-lg border border-violet-400/35 bg-white dark:bg-[#0B061D] px-2.5 py-1 text-xs text-slate-900 dark:text-white"
+              >
+                <optgroup label="Classic Progression (4)">
+                  <option value="ats-classic">ATS Classic</option>
+                  <option value="modern-minimal">Modern Minimal</option>
+                  <option value="technical-split">Technical Split</option>
+                  <option value="executive-slate">Executive Slate</option>
+                </optgroup>
+                <optgroup label="3D Gallery Layouts (35)">
+                  {RESUME_TEMPLATES_35.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      #{t.number} {t.name} ({t.layoutEngine})
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+            </div>
             <div className="flex items-center gap-1">
               {([
                 { id: 'normal', label: 'A4 Standard' },
@@ -1144,6 +1192,16 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
             </div>
           </div>
 
+          {(() => {
+            const activeTpl35 = getTemplateSpecById(resume.templateId);
+            if (activeTpl35) {
+              return (
+                <div className="border-2 border-fuchsia-300/60 rounded-2xl shadow-[0_28px_80px_-24px_rgba(236,72,153,0.42)] bg-white overflow-hidden">
+                  <ResumeTemplateRenderer spec={activeTpl35} data={resume} />
+                </div>
+              );
+            }
+            return (
           <div
             className={`print-resume-sheet bg-white text-slate-900 border-2 border-fuchsia-300/60 rounded-2xl shadow-[0_28px_80px_-24px_rgba(236,72,153,0.42)] font-sans transition-all ${
               paperSize === 'normal'
@@ -1313,6 +1371,8 @@ export function ResumeBuilderPage({ queryString }: { queryString?: string }) {
               </section>
             )}
           </div>
+            );
+          })()}
         </div>
       </div>
     </div>

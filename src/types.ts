@@ -6,7 +6,8 @@ export type ResumeTemplateId =
   | 'ats-classic'
   | 'modern-minimal'
   | 'technical-split'
-  | 'executive-slate';
+  | 'executive-slate'
+  | (string & {});
 
 export interface DocLink {
   label: string;

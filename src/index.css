@@ -2,20 +2,20 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Hubot Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-headline: "Hubot Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-title: "Commissioner", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Commissioner", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Commissioner", ui-sans-serif, system-ui, sans-serif;
-  --font-label: "Commissioner", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Fragment Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-headline: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-title: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-label: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-warning: #F59E0B;
-  --color-info: #22D3EE;
+  --color-info: #0EA5E9;
 
-  /* Light Mode — Crisp Lavender Surface System */
-  --color-light-primary: #7C3AED;
-  --color-light-primary-container: #7C3AED;
+  /* Light Mode — Professional Crisp White & Soft Slate + Indigo Accent */
+  --color-light-primary: #4F46E5;
+  --color-light-primary-container: #4F46E5;
   --color-light-on-primary-container: #FFFFFF;
   --color-light-secondary: #2563EB;
   --color-light-secondary-container: #3B82F6;
@@ -23,18 +23,18 @@
   --color-light-tertiary: #059669;
   --color-light-tertiary-container: #10B981;
   --color-light-on-tertiary-container: #FFFFFF;
-  --color-light-background: #F5F2FF;
-  --color-light-on-background: #140B2D;
+  --color-light-background: #F4F6FA;
+  --color-light-on-background: #0F172A;
   --color-light-surface-container-lowest: #FFFFFF;
   --color-light-surface-container-low: #FFFFFF;
-  --color-light-surface-container: #EDE8FF;
-  --color-light-surface-container-high: #E3DCFF;
-  --color-light-surface-container-highest: #D5CBFF;
-  --color-light-on-surface: #140B2D;
-  --color-light-on-surface-variant: #4F4470;
-  --color-light-outline-variant: #D5CCEF;
+  --color-light-surface-container: #EEF2F7;
+  --color-light-surface-container-high: #E2E8F0;
+  --color-light-surface-container-highest: #CBD5E1;
+  --color-light-on-surface: #0F172A;
+  --color-light-on-surface-variant: #475569;
+  --color-light-outline-variant: #E2E8F0;
 
-  /* Dark Mode — DEVLEARN Neon Cosmic Violet Palette (extracted from attached mockups) */
+  /* Dark Mode — NEXORA Cosmic Violet Palette (Default) */
   --color-dark-primary: #C084FC;
   --color-dark-primary-container: #8B2CF5;
   --color-dark-on-primary-container: #FFFFFF;
@@ -63,9 +63,49 @@
   }
 
   body {
-    background-color: #F5F2FF;
-    color: #140B2D;
+    background-color: #F4F6FA;
+    color: #0F172A;
     overflow-x: hidden;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* Light-mode legibility guardrails for legacy hardcoded dark surfaces */
+  html:not(.dark) .neon-panel {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 4px 18px -6px rgba(15, 23, 42, 0.08);
+  }
+  html:not(.dark) .neon-card-blue {
+    background: linear-gradient(160deg, #EFF6FF 0%, #FFFFFF 100%);
+    border: 1px solid #BFDBFE;
+    box-shadow: 0 4px 14px -6px rgba(37, 99, 235, 0.12);
+    color: #0F172A;
+  }
+  html:not(.dark) .neon-card-violet {
+    background: linear-gradient(160deg, #EEF2FF 0%, #FFFFFF 100%);
+    border: 1px solid #C7D2FE;
+    box-shadow: 0 4px 14px -6px rgba(79, 70, 229, 0.12);
+    color: #0F172A;
+  }
+  html:not(.dark) .neon-card-emerald {
+    background: linear-gradient(160deg, #ECFDF5 0%, #FFFFFF 100%);
+    border: 1px solid #A7F3D0;
+    box-shadow: 0 4px 14px -6px rgba(5, 150, 105, 0.12);
+    color: #0F172A;
+  }
+  html:not(.dark) .neon-card-magenta {
+    background: linear-gradient(160deg, #FDF4FF 0%, #FFFFFF 100%);
+    border: 1px solid #F0ABFC;
+    box-shadow: 0 4px 14px -6px rgba(192, 38, 211, 0.1);
+    color: #0F172A;
+  }
+  html:not(.dark) .explore-cta {
+    background: linear-gradient(100deg, #4F46E5 0%, #2563EB 100%);
+    box-shadow: 0 6px 18px -6px rgba(79, 70, 229, 0.45);
+  }
+  html:not(.dark) .sidebar-active-glow {
+    background: linear-gradient(95deg, #4F46E5 0%, #2563EB 100%);
+    box-shadow: 0 6px 18px -6px rgba(79, 70, 229, 0.4);
   }
 
   html.dark body {
@@ -100,8 +140,15 @@
   input:focus-visible,
   textarea:focus-visible,
   select:focus-visible {
-    outline: 2px solid #C084FC;
+    outline: 2px solid #4F46E5;
     outline-offset: 2px;
+  }
+  html.dark button:focus-visible,
+  html.dark a:focus-visible,
+  html.dark input:focus-visible,
+  html.dark textarea:focus-visible,
+  html.dark select:focus-visible {
+    outline-color: #C084FC;
   }
 }
 
@@ -111,11 +158,19 @@
 
 /* Cosmic dot grid & aurora wave backdrop */
 .cosmic-grid {
-  background-image: radial-gradient(rgba(192, 132, 252, 0.16) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(79, 70, 229, 0.12) 1px, transparent 1px);
   background-size: 26px 26px;
+}
+html.dark .cosmic-grid {
+  background-image: radial-gradient(rgba(192, 132, 252, 0.16) 1px, transparent 1px);
 }
 
 .aurora-wave-bottom {
+  background:
+    radial-gradient(ellipse 90% 60% at 20% 100%, rgba(79, 70, 229, 0.08), transparent 65%),
+    radial-gradient(ellipse 75% 55% at 80% 100%, rgba(14, 165, 233, 0.08), transparent 65%);
+}
+html.dark .aurora-wave-bottom {
   background:
     radial-gradient(ellipse 90% 60% at 20% 100%, rgba(168, 85, 247, 0.36), transparent 65%),
     radial-gradient(ellipse 75% 55% at 80% 100%, rgba(236, 72, 153, 0.24), transparent 65%);
@@ -175,13 +230,27 @@
 
 /* Neon Gradient Text & Buttons */
 .hero-gradient-text {
+  background: linear-gradient(95deg, #4F46E5 0%, #2563EB 55%, #06B6D4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+html.dark .hero-gradient-text {
   background: linear-gradient(95deg, #F0ABFC 0%, #C084FC 42%, #818CF8 75%, #38BDF8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-.devlearn-wordmark-accent {
+.devlearn-wordmark-accent,
+.nexora-wordmark-accent {
+  background: linear-gradient(95deg, #4F46E5 0%, #2563EB 55%, #0891B2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+html.dark .devlearn-wordmark-accent,
+html.dark .nexora-wordmark-accent {
   background: linear-gradient(95deg, #C084FC 0%, #E879F9 55%, #38BDF8 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -189,8 +258,8 @@
 }
 
 .premium-btn {
-  background: linear-gradient(135deg, #7C3AED 0%, #A855F7 52%, #EC4899 100%);
-  box-shadow: 0 0 0 1px rgba(240, 171, 252, 0.45), 0 8px 26px -8px rgba(168, 85, 247, 0.85);
+  background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 55%, #06B6D4 100%);
+  box-shadow: 0 8px 26px -8px rgba(79, 70, 229, 0.65);
 }
 
 .explore-cta {

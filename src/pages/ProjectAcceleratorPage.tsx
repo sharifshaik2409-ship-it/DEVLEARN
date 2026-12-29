@@ -423,7 +423,7 @@ export function ProjectAcceleratorPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-widest text-fuchsia-300">
-              DEVLEARN 5X Project Accelerator
+              NEXORA 5X Project Accelerator
             </p>
             <h1 className="font-headline text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               AI-Powered Career Project Builder
@@ -858,7 +858,7 @@ export function ProjectAcceleratorPage({
             <div>
               <h2 className="font-headline text-lg font-bold text-white">Skill Gap Analyzer</h2>
               <p className="text-xs text-slate-300">
-                Compare your completed DEVLEARN courses against all {originalFiveForRole.length + expansionFiveForRole.length} builds ({originalFiveForRole.length} core + {expansionFiveForRole.length} real-world) for {selectedRole.name}.
+                Compare your completed NEXORA courses against all {originalFiveForRole.length + expansionFiveForRole.length} builds ({originalFiveForRole.length} core + {expansionFiveForRole.length} real-world) for {selectedRole.name}.
               </p>
             </div>
             <select
@@ -922,7 +922,7 @@ export function ProjectAcceleratorPage({
           <div className="rounded-2xl border border-violet-400/30 bg-[#110A2B]/90 p-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-headline text-lg font-bold text-white">Placement & Industry Portfolio Prep</h2>
-              <p className="text-xs text-slate-300">Filter by industry sector to align project narratives, resume bullets, and viva prep. DEVLEARN never guarantees placement.</p>
+              <p className="text-xs text-slate-300">Filter by industry sector to align project narratives, resume bullets, and viva prep. NEXORA never guarantees placement.</p>
             </div>
             <select
               value={industryFilter}

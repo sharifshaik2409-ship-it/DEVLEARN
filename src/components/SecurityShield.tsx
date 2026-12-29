@@ -21,7 +21,7 @@ export function SecurityShield() {
       const now = Date.now();
       if (now - lastNoticeRef.current > 6000) {
         lastNoticeRef.current = now;
-        showToast('DEVLEARN content protection is active.', 'info');
+        showToast('NEXORA content protection is active.', 'info');
       }
     };
 

@@ -32,13 +32,13 @@ interface FlowNodeDef {
 }
 
 const FLOW_NODES_DEF: FlowNodeDef[] = [
-  { id: 'start', label: 'Start', sublabel: 'Begin journey', x: 60, y: 20, kind: 'start', description: 'Enter the DEVLEARN 5X Project Accelerator workflow.' },
+  { id: 'start', label: 'Start', sublabel: 'Begin journey', x: 60, y: 20, kind: 'start', description: 'Enter the NEXORA 5X Project Accelerator workflow.' },
   { id: 'select_role', label: 'Select Career Role', sublabel: 'Target role', x: 300, y: 20, description: 'Choose your desired career role from 33+ domains.' },
-  { id: 'analyze_skills', label: 'Analyze Skills', sublabel: 'Gap detection', x: 540, y: 20, stageKey: 'learn', description: 'Compare completed DEVLEARN skills against required project skills.' },
+  { id: 'analyze_skills', label: 'Analyze Skills', sublabel: 'Gap detection', x: 540, y: 20, stageKey: 'learn', description: 'Compare completed NEXORA skills against required project skills.' },
   { id: 'recommend_5', label: 'Recommend 5 Projects', sublabel: '5 tiers matched', x: 780, y: 20, description: 'System generates exactly 5 unique projects across Beginner to Placement Pro.' },
   { id: 'choose_project', label: 'Choose Project', sublabel: 'Active workspace', x: 780, y: 150, stageKey: 'understand', description: 'Pick one project that matches your goal and time budget.' },
   { id: 'check_prereqs', label: 'Check Prerequisites', sublabel: 'Readiness gate', x: 540, y: 150, stageKey: 'learn', description: 'Verify whether you already know the required tools and core fundamentals.' },
-  { id: 'missing_skills', label: 'Learn Missing Skills', sublabel: 'Courses branch', x: 540, y: 295, stageKey: 'learn', kind: 'branch', description: 'If readiness is incomplete, take the linked DEVLEARN courses before coding.' },
+  { id: 'missing_skills', label: 'Learn Missing Skills', sublabel: 'Courses branch', x: 540, y: 295, stageKey: 'learn', kind: 'branch', description: 'If readiness is incomplete, take the linked NEXORA courses before coding.' },
   { id: 'understand', label: 'Understand Problem', sublabel: 'Stage 1', x: 300, y: 150, stageKey: 'understand', description: 'Define problem statement, users, scope, and measurable success metric.' },
   { id: 'select_tools', label: 'Select Tools & Stack', sublabel: 'Stage 2–3', x: 60, y: 150, stageKey: 'plan', description: 'Lock in free/student-friendly tools, datasets, and APIs.' },
   { id: 'design_arch', label: 'Design Architecture', sublabel: 'Stage 3', x: 60, y: 295, stageKey: 'plan', description: 'Sketch system flow, schema, folder structure, and edge-case boundaries.' },

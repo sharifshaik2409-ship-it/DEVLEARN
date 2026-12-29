@@ -757,7 +757,7 @@ export function ProjectWorkspaceView({
             <div>
               <h3 className="font-headline text-lg font-bold text-white">Skill Gap Analysis</h3>
               <p className="text-xs text-slate-300 mt-0.5">
-                Calculated live from your DEVLEARN learning progress map.
+                Calculated live from your NEXORA learning progress map.
               </p>
             </div>
             <div className="text-right">
@@ -780,7 +780,7 @@ export function ProjectWorkspaceView({
           </div>
 
           <div className="space-y-2 pt-2 border-t border-white/10">
-            <p className="text-xs font-bold text-white">Recommended DEVLEARN Learning Paths</p>
+            <p className="text-xs font-bold text-white">Recommended NEXORA Learning Paths</p>
             <div className="flex flex-wrap gap-2">
               {readiness.recommendedRoutes.map((r) => (
                 <button
@@ -819,7 +819,7 @@ export function ProjectWorkspaceView({
           <div className="rounded-2xl border border-violet-400/30 bg-[#110A2B]/90 p-5 space-y-3">
             <h3 className="font-headline text-base font-bold text-white">Project-Specific Viva Questions</h3>
             <p className="text-xs text-slate-400">
-              Strong portfolio projects strengthen interview readiness — DEVLEARN never guarantees placement outcomes.
+              Strong portfolio projects strengthen interview readiness — NEXORA never guarantees placement outcomes.
             </p>
             <div className="space-y-2">
               {project.vivaQuestions.map((vq, idx) => (

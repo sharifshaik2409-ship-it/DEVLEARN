@@ -1,0 +1,17 @@
+{
+  "name": "NEXORA — The Next Step Starts Here.",
+  "short_name": "NEXORA",
+  "description": "Structured career roadmaps, interactive DSA learning, 3-round exams, AI mock interviews, resume builder, and QR-verified skill certificates.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070414",
+  "theme_color": "#4F46E5",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

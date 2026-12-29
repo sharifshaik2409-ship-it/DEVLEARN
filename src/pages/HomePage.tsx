@@ -187,7 +187,7 @@ export function HomePage() {
               className="text-xs font-semibold tracking-wide text-fuchsia-200 flex items-center gap-2"
             >
               <Rocket className="w-4 h-4 text-fuchsia-300" aria-hidden="true" />
-              <span>Welcome to DEVLEARN</span>
+              <span>Welcome to NEXORA</span>
             </motion.p>
 
             <motion.h1
@@ -252,7 +252,7 @@ export function HomePage() {
                   <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-2xl bg-gradient-to-br from-fuchsia-500 via-violet-600 to-sky-500 flex items-center justify-center shadow-[0_0_36px_rgba(217,70,239,0.75)]">
                     <Code2 className="w-9 h-9 sm:w-11 sm:h-11 text-white" />
                   </div>
-                  <p className="font-display text-sm font-bold tracking-tight text-white">DEVLEARN Hub</p>
+                  <p className="font-display text-sm font-bold tracking-tight text-white">NEXORA Hub</p>
                   <p className="font-mono text-[11px] text-cyan-200 tabular-nums">{careers.length} Paths · 13 Langs</p>
                 </div>
               </div>
@@ -408,7 +408,7 @@ export function HomePage() {
                   <Trophy className="w-7 h-7" />
                 </span>
                 <div className="min-w-0 space-y-1">
-                  <h3 className="font-display text-lg font-bold leading-tight">DEVLEARN Assessment Center</h3>
+                  <h3 className="font-display text-lg font-bold leading-tight">NEXORA Assessment Center</h3>
                   <p className="text-xs text-[#CFC6EE] leading-relaxed">
                     Multi-round skill tests &amp; verified QR certificates.
                   </p>
